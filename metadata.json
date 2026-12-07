@@ -1,0 +1,6 @@
+{
+  "name": "Knowledge City",
+  "description": "Knowledge City — Interactive EdTech mobile app combining structured courses, video lessons, skill quizzes, coding labs, and city simulation games.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

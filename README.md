@@ -1,11 +1,27 @@
-<div align="center">
+# Knowledge City (React Native / Expo + AI Studio Web)
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Knowledge City is an interactive EdTech mobile application combining structured courses, video lessons, timed skill reflections/tests, city simulation games, and coding challenges.
 
-  <h1>Built with AI Studio</h2>
+## Running in AI Studio (Web)
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+AI Studio runs the exact React Native `App.tsx` and `src/app/**` screens directly in the browser via `react-native-web` and lightweight Vite web shims (`src/web-shims/` + `src/firebase.web.js`):
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+```bash
+npm install
+npm run dev
+```
 
-</div>
+## Running in Xcode (iOS / React Native Expo)
+
+All React Native / Expo source files (`App.tsx`, `index.ts`, `app.json`, `babel.config.js`, `eas.json`, `assets/`, `src/app/`, `src/firebase.js`) remain intact. To generate and open the iOS Xcode project locally on macOS:
+
+1. Restore the Expo/React Native dependencies from `package.expo.json` (or install `expo`, `react-native`, `@react-navigation/native`, `@react-navigation/native-stack`, `@expo/vector-icons`, `react-native-safe-area-context`, `react-native-screens`, `react-native-reanimated`, `react-native-toast-message`, `react-native-webview`, `react-native-youtube-iframe`, `@react-native-async-storage/async-storage`).
+2. Generate the native iOS project and open it in Xcode:
+   ```bash
+   npx expo prebuild --platform ios
+   open ios/KnowledgeCity.xcworkspace
+   ```
+   Or build and run directly in the iOS Simulator:
+   ```bash
+   npx expo run:ios
+   ```

@@ -1,0 +1,35 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "experimentalDecorators": true,
+    "useDefineForClassFields": false,
+    "module": "ESNext",
+    "types": ["vite/client"],
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "allowJs": true,
+    "jsx": "react-jsx",
+    "paths": {
+      "@/*": ["./*"],
+      "react-native": ["./src/web-shims/react-native.tsx"],
+      "@react-navigation/native": ["./src/web-shims/react-navigation.tsx"],
+      "@react-navigation/native-stack": ["./src/web-shims/react-navigation.tsx"],
+      "@expo/vector-icons": ["./src/web-shims/expo-vector-icons.tsx"],
+      "react-native-safe-area-context": ["./src/web-shims/react-native-safe-area-context.tsx"],
+      "react-native-toast-message": ["./src/web-shims/react-native-toast-message.tsx"],
+      "react-native-webview": ["./src/web-shims/react-native-webview.tsx"],
+      "react-native-youtube-iframe": ["./src/web-shims/react-native-youtube-iframe.tsx"],
+      "@react-native-async-storage/async-storage": ["./src/web-shims/async-storage.ts"]
+    },
+    "allowImportingTsExtensions": true,
+    "noEmit": true
+  },
+  "exclude": ["dist"]
+}
