@@ -357,7 +357,7 @@ const ChallengeCentralPage: React.FC<any> = ({ navigation }) => {
 
 
     return (
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
             <TouchableOpacity
                 style={styles.backButton}
                 onPress={() => navigation.goBack()}
@@ -379,7 +379,7 @@ const ChallengeCentralPage: React.FC<any> = ({ navigation }) => {
 export default ChallengeCentralPage;
 
 const styles = StyleSheet.create({
-    container: { flex: 1, padding: 16, backgroundColor: "#F8FAFC" },
+    container: { flex: 1, padding: 16, paddingTop: 36, backgroundColor: "#F8FAFC" },
     header: { fontSize: 24, fontWeight: "900", marginBottom: 16, color: "#0F172A" },
     challengeCard: { backgroundColor: "#DBEAFE", padding: 16, borderRadius: 14, marginBottom: 12 },
     challengeTitle: { fontSize: 18, fontWeight: "900", color: "#0F172A" },

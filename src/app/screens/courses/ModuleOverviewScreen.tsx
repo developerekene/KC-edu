@@ -8,6 +8,7 @@ import {
   Modal,
   Pressable,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type Props = {
   route: any;
@@ -15,6 +16,7 @@ type Props = {
 };
 
 const ModuleOverviewScreen: React.FC<Props> = ({ route, navigation }) => {
+  const insets = useSafeAreaInsets();
   const { module, course } = route.params;
   const [showModeModal, setShowModeModal] = useState(false);
   const startMode = (mode: "TEXT" | "VIDEO") => {
@@ -29,7 +31,15 @@ const ModuleOverviewScreen: React.FC<Props> = ({ route, navigation }) => {
   return (
     <View style={styles.container}>
       {/* HEADER */}
-      <View style={[styles.header, { backgroundColor: course.color }]}>
+      <View
+        style={[
+          styles.header,
+          {
+            backgroundColor: course.color,
+            paddingTop: Math.max(insets.top, 20) + 36,
+          },
+        ]}
+      >
         <TouchableOpacity onPress={() => navigation.goBack()}>
           <Text style={styles.backText}>← Back</Text>
         </TouchableOpacity>

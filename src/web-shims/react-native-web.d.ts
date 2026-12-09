@@ -23,6 +23,7 @@ declare module "react-native-web" {
   export const Image: React.ComponentType<any>;
   export const ActivityIndicator: React.ComponentType<any>;
   export const Modal: React.ComponentType<any>;
+  export const StatusBar: React.ComponentType<any>;
 
   export interface FlatListProps<ItemT = any> {
     data: ReadonlyArray<ItemT> | null | undefined;
@@ -81,3 +82,5 @@ declare module "expo" {
   import type * as React from "react";
   export function registerRootComponent(component: React.ComponentType<any>): void;
 }
+
+declare function require(id: string): any;

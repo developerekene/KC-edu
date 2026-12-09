@@ -1,3 +1,6 @@
+import javascriptCourse from "./javascriptCourse";
+import criticalThinkingCourse from "./criticalThinkingCourse";
+
 const newCourseArray = [
   {
     color: "#E0E7FF",
@@ -750,7 +753,9 @@ const newCourseArray = [
       "Create modern websites that work across devices",
       "Debug and improve existing HTML and CSS code"
     ]
-  }
-]
+  },
+  javascriptCourse,
+  criticalThinkingCourse,
+];
 
 export default newCourseArray;

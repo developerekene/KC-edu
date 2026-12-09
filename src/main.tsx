@@ -5,6 +5,9 @@ import Toast from "./web-shims/react-native-toast-message";
 import "./index.css";
 
 if (typeof window !== "undefined") {
+  if (typeof (window as any).global === "undefined") {
+    (window as any).global = window;
+  }
   window.alert = (msg?: any) => {
     Toast.show({
       type: "info",

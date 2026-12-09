@@ -17,20 +17,14 @@ const ChallengeDetailScreen = ({ route, navigation }: any) => {
 
     const startMode = (mode: "GAME" | "CODE") => {
         setShowModeModal(false);
-        Toast.show({
-            type: 'success',
-            text1: 'This is Inprogress',
-            text2: "This feature is currently under devlelopment",
-        });
-
-        // navigation.navigate(
-        //     mode === "GAME" ? "ChallengeGameMode" : "ChallengeCodingMode",
-        //     { challenge }
-        // );
+        navigation.navigate(
+            mode === "GAME" ? "ChallengeGameMode" : "ChallengeCodingMode",
+            { challenge }
+        );
     };
 
     return (
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
             <TouchableOpacity onPress={() => navigation.goBack()}>
                 <Text style={styles.back}>← Back</Text>
             </TouchableOpacity>
@@ -125,6 +119,7 @@ const styles = StyleSheet.create({
         flex: 1,
         backgroundColor: "#F8FAFC",
         padding: 16,
+        paddingTop: 36,
     },
 
     back: {

@@ -10,7 +10,12 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { useDispatch, useSelector } from "react-redux";
+import Toast from "react-native-toast-message";
 import { courseQuestions } from "../utils/Constants/data";
+import { RootState } from "../redux/store";
+import { recordPassedTest } from "../redux/slice/user";
+import { authService } from "../redux/configration/auth.service";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const SECONDS_PER_QUESTION = 30;
@@ -331,6 +336,8 @@ const ResultsScreen: React.FC<{
 
 const TestScreen: React.FC<any> = ({ navigation, route }) => {
   const { testId } = route.params;
+  const dispatch = useDispatch();
+  const user = useSelector((state: RootState) => state.user);
   const questions: Question[] =
     (courseQuestions as Record<string, Question[]>)[testId] ?? [];
   const cfg = courseConfig[testId] ?? {
@@ -434,6 +441,32 @@ const TestScreen: React.FC<any> = ({ navigation, route }) => {
     return () => stopTimer();
   }, [phase, currentIndex]);
 
+  useEffect(() => {
+    if (phase === "results" && questions.length > 0 && user?.isLoggedIn) {
+      const score = userAnswers.filter(
+        (a, i) => a === questions[i]?.correctAnswer,
+      ).length;
+      const percentage = Math.round((score / questions.length) * 100);
+      if (percentage >= 70) {
+        dispatch(
+          recordPassedTest({
+            testId,
+            score,
+            total: questions.length,
+            percentage,
+            passedAt: new Date().toISOString(),
+          }),
+        );
+        authService.syncLearningProgressToFirestore();
+        Toast.show({
+          type: "success",
+          text1: "Skill Test Passed!",
+          text2: `You scored ${percentage}% — Mentor test criterion fulfilled.`,
+        });
+      }
+    }
+  }, [phase]);
+
   // ── Option selected ───────────────────────────────────────────────────────
   const handleSelectOption = (index: number) => {
     if (showFeedback) return;
@@ -475,7 +508,7 @@ const TestScreen: React.FC<any> = ({ navigation, route }) => {
   // ─── Render ──────────────────────────────────────────────────────────────
   if (questions.length === 0) {
     return (
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
         <TouchableOpacity
           style={styles.backBtn}
           onPress={() => navigation.goBack()}
@@ -493,7 +526,7 @@ const TestScreen: React.FC<any> = ({ navigation, route }) => {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
       {/* INTRO */}
       {phase === "intro" && (
         <IntroScreen
@@ -639,6 +672,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#F8FAFC",
+    paddingTop: 36,
   },
 
   // ── Intro

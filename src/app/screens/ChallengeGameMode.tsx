@@ -88,9 +88,16 @@ const ChallengeGameMode: React.FC<any> = ({ route, navigation }) => {
     const handleOptionSelect = (option: any) => {
         applyDecision(option.impact, option.feedback);
 
-        setTimeout(() => {
+        setTimeout(async () => {
             const status = checkGameStatus();
             if (status === "WIN") {
+                const { store } = await import("../redux/store");
+                const { markChallengeCompleted } = await import("../redux/slice/user");
+                const { authService } = await import("../redux/configration/auth.service");
+                if (store.getState().user?.isLoggedIn) {
+                    store.dispatch(markChallengeCompleted(challenge.id));
+                    await authService.syncLearningProgressToFirestore();
+                }
                 alert("🎉 Congratulations! You successfully managed the city!");
                 setGameEnded(true);
             } else if (status === "FAIL") {
@@ -103,7 +110,7 @@ const ChallengeGameMode: React.FC<any> = ({ route, navigation }) => {
     };
 
     return (
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
             {/* BACK */}
             <TouchableOpacity onPress={() => navigation.goBack()}>
                 <Text style={styles.back}>← Back</Text>
@@ -218,7 +225,7 @@ export default ChallengeGameMode;
 // Styles
 // -----------------------------
 const styles = StyleSheet.create({
-    container: { flex: 1, padding: 16, backgroundColor: "#F8FAFC" },
+    container: { flex: 1, padding: 16, paddingTop: 36, backgroundColor: "#F8FAFC" },
 
     back: { fontSize: 16, fontWeight: "700", color: "#0F172A", marginBottom: 12 },
 

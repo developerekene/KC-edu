@@ -8,6 +8,7 @@ import {
   Dimensions,
 } from "react-native";
 import { WebView } from "react-native-webview";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getVideoId } from "../../utils/Constants/videoLibrary";
 import YoutubeIframe from "react-native-youtube-iframe";
 
@@ -48,6 +49,7 @@ const buildIframeHtml = (videoId: string) => `
 //    src="https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1&playsinline=1"
 
 const LessonVideoMode: React.FC<Props> = ({ route, navigation }) => {
+  const insets = useSafeAreaInsets();
   const { module, course } = route.params;
   const topics = module.topics;
 
@@ -67,7 +69,15 @@ const LessonVideoMode: React.FC<Props> = ({ route, navigation }) => {
   return (
     <View style={styles.container}>
       {/* HEADER */}
-      <View style={[styles.header, { backgroundColor: course.color }]}>
+      <View
+        style={[
+          styles.header,
+          {
+            backgroundColor: course.color,
+            paddingTop: Math.max(insets.top, 20) + 36,
+          },
+        ]}
+      >
         <TouchableOpacity onPress={() => navigation.goBack()}>
           <Text style={styles.backText}>← Back</Text>
         </TouchableOpacity>
@@ -173,6 +183,51 @@ const LessonVideoMode: React.FC<Props> = ({ route, navigation }) => {
           <Text style={styles.navBtnText}>Next →</Text>
         </TouchableOpacity>
       </View>
+
+      <TouchableOpacity
+        style={{
+          marginHorizontal: 16,
+          marginBottom: 16,
+          backgroundColor: "#16A34A",
+          padding: 14,
+          borderRadius: 12,
+          alignItems: "center",
+        }}
+        onPress={async () => {
+          const { store } = await import("../../redux/store");
+          const { markModuleCompleted } = await import("../../redux/slice/user");
+          const { authService } = await import("../../redux/configration/auth.service");
+          const Toast = (await import("react-native-toast-message")).default;
+          const stateUser = store.getState().user;
+          if (!stateUser.isLoggedIn) {
+            Toast.show({
+              type: "info",
+              text1: "Sign In to Save Progress",
+              text2: "Create a free Member account to track completion.",
+            });
+            navigation.navigate("LoginScreen");
+            return;
+          }
+          store.dispatch(
+            markModuleCompleted({
+              courseId: course.id,
+              moduleId: module.id,
+              totalModules: course.modules?.length || 1,
+            })
+          );
+          await authService.syncLearningProgressToFirestore();
+          Toast.show({
+            type: "success",
+            text1: "Module Completed!",
+            text2: `${module.title} marked complete.`,
+          });
+          navigation.goBack();
+        }}
+      >
+        <Text style={{ color: "#FFFFFF", fontWeight: "800", fontSize: 14 }}>
+          Mark Module Complete ✓
+        </Text>
+      </TouchableOpacity>
     </View>
   );
 };

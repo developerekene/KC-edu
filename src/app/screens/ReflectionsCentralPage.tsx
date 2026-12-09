@@ -36,7 +36,7 @@ const availableTests = Object.entries(courseQuestions).map(
 
 const ReflectionsCentralPage: React.FC<any> = ({ navigation }) => {
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
       {/* HEADER */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()}>
@@ -106,6 +106,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#F8FAFC",
     paddingHorizontal: 16,
+    paddingTop: 36,
   },
   header: {
     flexDirection: "row",

@@ -7,14 +7,21 @@ import {
   TouchableOpacity,
   FlatList,
   Animated,
+  Image,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import newCourseArray from "../utils/Constants/newCourseArray";
 import { useSelector } from "react-redux";
 import { RootState } from "../redux/store";
 import { authService } from "../redux/configration/auth.service";
+import navbarLogo from "../utils/Constants/navbarLogo";
 
 const HomeScreen: React.FC<any> = ({ navigation, route }) => {
+  const insets = useSafeAreaInsets();
   const pulseAnim = useRef(new Animated.Value(1)).current;
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuAnim = useRef(new Animated.Value(-260)).current; // menu width
@@ -315,7 +322,11 @@ const HomeScreen: React.FC<any> = ({ navigation, route }) => {
   const reflectionPrompt =
     "Boost your knowledge to new stage by using a 10min test quize.";
 
+  const isMentor = user?.isLoggedIn && user?.userType === "mentor";
+  const topCourses = allCourses && allCourses.length > 0 ? allCourses : newCourseArray;
+
   const CourseCard = ({ item }: { item: any }) => {
+    const isPaid = typeof item.price === "number" && item.price > 0;
     return (
       <TouchableOpacity
         style={[styles.courseCard, { backgroundColor: item.color }]}
@@ -325,7 +336,9 @@ const HomeScreen: React.FC<any> = ({ navigation, route }) => {
       >
         <View style={styles.cardHeader}>
           <Text style={styles.courseTitle}>{item.title}</Text>
-          <Text style={styles.courseLevel}>{item.level}</Text>
+          <Text style={styles.courseLevel}>
+            {isPaid ? `$${item.price.toFixed(2)}` : item.level}
+          </Text>
         </View>
 
         <Text style={styles.courseDescription}>{item.description}</Text>
@@ -348,14 +361,18 @@ const HomeScreen: React.FC<any> = ({ navigation, route }) => {
         )}
 
         <View style={styles.courseFooter}>
-          <Text style={styles.courseAction}>Start Learning →</Text>
+          <Text style={styles.courseAction}>
+            {isPaid ? `Enroll · $${item.price.toFixed(2)} →` : "Start Learning →"}
+          </Text>
         </View>
       </TouchableOpacity>
     );
   };
 
+  const isAuthenticated = Boolean(user?.isLoggedIn);
+
   return (
-    <>
+    <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
       {/* Overlay */}
       {isMenuOpen && (
         <TouchableOpacity
@@ -367,7 +384,11 @@ const HomeScreen: React.FC<any> = ({ navigation, route }) => {
 
       {/* Side Menu */}
       <Animated.View
-        style={[styles.sideMenu, { transform: [{ translateX: menuAnim }] }]}
+        style={[
+          styles.sideMenu,
+          { paddingTop: Math.max(insets.top, 16) + 36 },
+          { transform: [{ translateX: menuAnim }] },
+        ]}
       >
         {/* TOP CONTENT */}
         <View style={styles.menuTop}>
@@ -375,22 +396,29 @@ const HomeScreen: React.FC<any> = ({ navigation, route }) => {
           <TouchableOpacity
             style={styles.profileSection}
             onPress={() => {
+              closeMenu();
               navigation.navigate("ProfileScreen");
             }}
           >
             <View style={styles.profileAvatar}>
               <Text style={styles.profileInitial}>
-                {user.initials ? user.initials : `U`}
+                {isAuthenticated && user.initials ? user.initials : "U"}
               </Text>
             </View>
 
             <Text style={styles.profileName}>
-              {user.initials ? user.initials : `User`}
+              {isAuthenticated && user.firstName
+                ? `${user.firstName} ${user.lastName}`
+                : "Guest"}
+            </Text>
+            <Text style={{ fontSize: 12, fontWeight: "700", color: isMentor ? "#059669" : "#2563EB", marginTop: 2 }}>
+              {isAuthenticated ? (isMentor ? "Mentor" : "Member") : ""}
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             onPress={() => {
+              closeMenu();
               navigation.navigate("CoursesCentralPage");
             }}
             style={styles.menuItem}
@@ -402,49 +430,91 @@ const HomeScreen: React.FC<any> = ({ navigation, route }) => {
           <TouchableOpacity
             style={styles.menuItem}
             onPress={() => {
+              closeMenu();
               navigation.navigate("ChallengeCentralPage");
             }}
           >
             <Ionicons name="flash-outline" size={20} />
             <Text style={styles.menuText}>Challenges</Text>
           </TouchableOpacity>
+
           <TouchableOpacity
             style={styles.menuItem}
             onPress={() => {
+              closeMenu();
               navigation.navigate("ReflectionsCentralPage");
             }}
           >
             <Ionicons name="create-outline" size={20} />
             <Text style={styles.menuText}>Reflections</Text>
           </TouchableOpacity>
-          {/* <TouchableOpacity
+
+          <TouchableOpacity
             style={styles.menuItem}
             onPress={() => {
-              navigation.navigate("CityMapPage");
+              closeMenu();
+              navigation.navigate(isMentor ? "CreateCoursePage" : "BecomeMentorScreen");
             }}
           >
             <Ionicons name="bulb-outline" size={20} />
-            <Text style={styles.menuText}>City Map</Text>
-          </TouchableOpacity> */}
+            <Text style={styles.menuText}>
+              {isMentor ? "Mentor Studio" : "Become a Mentor"}
+            </Text>
+          </TouchableOpacity>
         </View>
 
-        {/* BOTTOM LOGOUT */}
-        <TouchableOpacity style={styles.logoutItem} onPress={closeMenu}>
-          <Ionicons name="log-out-outline" size={20} color="#EF4444" />
-          <Text style={[styles.menuText, { color: "#EF4444" }]}>Logout</Text>
-        </TouchableOpacity>
+        {/* BOTTOM AUTH / LOGOUT */}
+        {isAuthenticated ? (
+          <TouchableOpacity
+            style={styles.logoutItem}
+            onPress={async () => {
+              await authService.handleUserSignout();
+              closeMenu();
+            }}
+          >
+            <Ionicons name="log-out-outline" size={20} color="#EF4444" />
+            <Text style={[styles.menuText, { color: "#EF4444" }]}>Logout</Text>
+          </TouchableOpacity>
+        ) : (
+          <TouchableOpacity
+            style={styles.logoutItem}
+            onPress={() => {
+              closeMenu();
+              navigation.navigate("LoginScreen");
+            }}
+          >
+            <Ionicons name="person-outline" size={20} color="#2563EB" />
+            <Text style={[styles.menuText, { color: "#2563EB" }]}>
+              Sign In / Sign Up
+            </Text>
+          </TouchableOpacity>
+        )}
       </Animated.View>
 
       {/* HEADER */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={openMenu}>
+        <TouchableOpacity onPress={openMenu} style={styles.menuBtn}>
           <Ionicons name="menu" size={26} color="#0F172A" />
         </TouchableOpacity>
 
-        <Text style={styles.appTitle}>Knowledge City</Text>
+        <View style={styles.brandHeader}>
+          <Image
+            source={navbarLogo}
+            style={styles.headerLogo}
+            resizeMode="contain"
+          />
+          <Text style={styles.appTitle}>Knowledge City</Text>
+        </View>
 
-        <TouchableOpacity style={styles.avatar}>
-          <Ionicons name="notifications-outline" size={26} color="#0F172A" />
+        <TouchableOpacity
+          style={styles.avatar}
+          onPress={() => navigation.navigate("ProfileScreen")}
+        >
+          <Ionicons
+            name={user.isLoggedIn ? "person-outline" : "notifications-outline"}
+            size={24}
+            color="#0F172A"
+          />
         </TouchableOpacity>
       </View>
 
@@ -455,13 +525,21 @@ const HomeScreen: React.FC<any> = ({ navigation, route }) => {
       >
         {/* HERO CARD */}
         <View style={styles.heroCard}>
-          <Text style={styles.heroLabel}>Hello there</Text>
+          <Text style={styles.heroLabel}>
+            {user.isLoggedIn
+              ? isMentor
+                ? "Verified Mentor"
+                : "Member Account"
+              : "Hello there"}
+          </Text>
           <Text style={styles.crisisTitle}>
             {user.firstName ? user.firstName + " " + user.lastName : `User`}
           </Text>
           <Text style={styles.crisisMessage}>
             {user.isLoggedIn === true
-              ? "Are you ready to strengthen your skills today?"
+              ? isMentor
+                ? "Create and sell courses or explore new challenges."
+                : "Learn courses, pass tests & challenges to become a Mentor."
               : "Login to access more with Knowledge City"}
           </Text>
         </View>
@@ -479,8 +557,7 @@ const HomeScreen: React.FC<any> = ({ navigation, route }) => {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Top Courses</Text>
           <FlatList
-            // data={allCourses}
-            data={newCourseArray}
+            data={topCourses}
             keyExtractor={(item) => item.id}
             renderItem={({ item }) => <CourseCard item={item} />}
             horizontal
@@ -609,13 +686,17 @@ const HomeScreen: React.FC<any> = ({ navigation, route }) => {
           </ScrollView>
         </View> */}
       </ScrollView>
-    </>
+    </SafeAreaView>
   );
 };
 
 export default HomeScreen;
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: "#FFFFFF",
+  },
   container: {
     flex: 1,
     backgroundColor: "#FFFFFF",
@@ -628,10 +709,23 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 16,
-    // marginBottom: 24,
-    paddingTop: 60,
-    paddingBottom: 20,
+    paddingTop: 36,
+    paddingBottom: 10,
     backgroundColor: "#FFFFFF",
+  },
+  menuBtn: {
+    width: 36,
+    alignItems: "flex-start",
+  },
+  brandHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  headerLogo: {
+    width: 38,
+    height: 38,
   },
   appTitle: {
     color: "#0F172A",

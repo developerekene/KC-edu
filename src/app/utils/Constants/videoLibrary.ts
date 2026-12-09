@@ -68,59 +68,59 @@ export const VIDEO_LIBRARY: VideoLibrary = {
   },
 
   javascript: {
-    "Programing-Basics": [
-      "upDLs1sn7g4", // What is Javascript
+    "programming-basics": [
+      "upDLs1sn7g4", // What is JavaScript
       "XgSjoHgy3Rk", // Variables & Constants
-      "fD0t_DKREbE", // Javascript Data Types
-      "mesu75PTDC8", // operators & Expressions
+      "fD0t_DKREbE", // JavaScript Data Types
+      "mesu75PTDC8", // Operators & Expressions
       "hYmMBiw720w", // Comments & Code Readability
     ],
     "control-flow": [
-      "IsG4Xd6LlsM", // Conditional statements (if/else)
+      "IsG4Xd6LlsM", // Conditional Statements (if/else)
       "s9wW2PpJsmQ", // Loops (for, while, do-while)
-      "-L41L0IZuv4?si", // Logical Operators
+      "-L41L0IZuv4", // Logical Operators
     ],
-    "Functions-&-Data": [
+    "functions-&-data": [
       "N8ap4k_1QEQ", // Functions & Reusability
-      "e-_mDyqm2oU", // Parameters & return values
+      "e-_mDyqm2oU", // Parameters & Return Values
       "oigfaZ5ApsM", // Arrays & Collections
-      "rLPwCAqyCAE", // Objects & data modeling
+      "rLPwCAqyCAE", // Objects & Data Modeling
     ],
-    "Interactivity-dom": [
-      "XF1_MlZ5l6M", // Events & event listeners
+    "interactivity-&-dom": [
+      "XF1_MlZ5l6M", // Events & Event Listeners
       "VW8kNAous88", // DOM Selection Methods
-      "y17RuWkWdn8", // Dom manipulation
+      "y17RuWkWdn8", // DOM Manipulation
       "cFTFtuEQ-10", // Basic Error Handling
-      "NCwa_xi0Uuc", // Introduction to ES6 features (let/const, arrow functions, template literals
+      "NCwa_xi0Uuc", // Introduction to ES6 Features
     ],
   },
 
   "critical-thinking": {
     "foundations-of-critical-thinking": [
-      "-eEBuqwY-nE", // What is critical thinking?
-      "BB9-csCiooU", // Thinking vs. reacting
-      "AmAbX3PxhGs", // Questions that drive thinking
-      "TQcqjN1lZi0", // Clarity, accuracy, and relevance
+      "-eEBuqwY-nE", // What is Critical Thinking?
+      "BB9-csCiooU", // Thinking vs. Reacting
+      "AmAbX3PxhGs", // Questions That Drive Thinking
+      "TQcqjN1lZi0", // Clarity, Accuracy & Relevance
       "TY-DzKMRekc", // Intellectual Curiosity
     ],
-    "logical-&-reasoning": [
+    "logic-&-reasoning": [
       "NUetb_Tsz2E", // Arguments & Conclusions
-      "jX3OXwpEpl8", // Deductive vs Inductive reasoning
-      "U-_f8RQIIiw", // Cause vs Correlation
-      "vwjXF-KFpXU", // Recognizing weak arguments
+      "jX3OXwpEpl8", // Deductive vs. Inductive Reasoning
+      "U-_f8RQIIiw", // Cause vs. Correlation
+      "vwjXF-KFpXU", // Recognizing Weak Arguments
     ],
     "biases-&-logical-fallacies": [
-      "vKB0RCyICKE", // Cognitive Biasesa
+      "vKB0RCyICKE", // Cognitive Biases
       "o7T3wDcFpGI", // Emotional Reasoning
       "L1kbrlZRDvU", // Common Logical Fallacies
-      "L1kbrlZRDvU", // Social Influence & groupthink
+      "L1kbrlZRDvU", // Social Influence & Groupthink
     ],
-    " problem-solving-&-decision-making": [
-      "NKEhdsnKKHs", // Defining the real problem
-      "RB7odSPMSXA", // Evaluating evidence
-      "Unzc731iCUY", // weighing options & trade offs
-      "Unzc731iCUY", // decision making framework
-      "Unzc731iCUY", // Reflecting & learning from outcomes
+    "problem-solving-&-decision-making": [
+      "NKEhdsnKKHs", // Defining the Real Problem
+      "RB7odSPMSXA", // Evaluating Evidence
+      "Unzc731iCUY", // Weighing Options & Trade-Offs
+      "Unzc731iCUY", // Decision-Making Frameworks
+      "Unzc731iCUY", // Reflecting & Learning from Outcomes
     ],
   },
 };
@@ -131,10 +131,10 @@ export const getVideoId = (
   moduleKey: string,
   topicIndex: number,
 ): string => {
-  const course = VIDEO_LIBRARY[courseKey];
+  const course = VIDEO_LIBRARY[courseKey.trim().toLowerCase()];
   if (!course) return "gmuTjeQUbTM"; // fallback
 
-  const moduleVideos = course[moduleKey];
+  const moduleVideos = course[moduleKey.trim().toLowerCase()];
   if (!moduleVideos) return "gmuTjeQUbTM"; // fallback
 
   return moduleVideos[topicIndex] ?? moduleVideos[0];

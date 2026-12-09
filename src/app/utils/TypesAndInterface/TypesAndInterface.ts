@@ -1,9 +1,51 @@
+export type PassedTestRecord = {
+    testId: string;
+    score: number;
+    total: number;
+    percentage: number;
+    passedAt: string;
+};
+
+export type KycVerificationRecord = {
+    status: "unverified" | "verified";
+    fullName: string;
+    idType: "Passport" | "National ID" | "Driver's License";
+    idNumberLast4: string;
+    country: string;
+    documentName?: string;
+    submittedAt: string;
+    verifiedAt?: string;
+};
+
+export type ExpertiseEvidenceRecord = {
+    yearsExperience: number;
+    credentialTitle: string;
+    credentialIssuer?: string;
+    credentialUrl?: string;
+    documentName?: string;
+    submittedAt: string;
+};
+
+export type MentorProfile = {
+    bio: string;
+    expertise: string;
+    portfolioUrl?: string;
+    portfolioUrls: string[];
+    introVideoName: string;
+    introVideoDurationSec: number;
+    introVideoSummary?: string;
+    agreedToMentorPolicy: boolean;
+    agreedToMentorPolicyAt: string;
+    agreedPolicyVersion?: string;
+    approvedAt: string;
+};
+
 export type UserType = {
     firstName: string;
     lastName: string;
     middleName: string;
     initials: string;
-    userType: string;
+    userType: string; // "member" | "mentor"
     uniqueId: string;
     staffId: string;
     email: string;
@@ -42,6 +84,18 @@ export type UserType = {
         email: boolean;
     };
 
+    // Learning & Mentor Progression
+    completedModules?: Record<string, string[]>;
+    completedCourses?: string[];
+    passedTests?: PassedTestRecord[];
+    completedChallenges?: string[];
+    purchasedCourses?: string[];
+    enrolledCourses?: string[];
+    kycVerified?: boolean;
+    kycVerification?: KycVerificationRecord | null;
+    expertiseEvidence?: ExpertiseEvidenceRecord | null;
+    mentorProfile?: MentorProfile | null;
+
     // Essential fields for Staff Homepage
     position?: string;
     department?: string;
@@ -70,17 +124,21 @@ export interface NotificationItem {
 export interface Topic {
     title: string;
     description: string;
-  }
-  
-  export interface Module {
+    keyPoints?: string[];
+    content?: string;
+    practical?: string;
+}
+
+export interface Module {
     id: string;
     title: string;
     summary: string;
     challengePrompt: string;
+    challengeGuidance?: string[];
     topics: Topic[];
-  }
-  
-  export interface Course {
+}
+
+export interface Course {
     id: string;
     title: string;
     level: string;
@@ -90,5 +148,10 @@ export interface Topic {
     color: string;
     outcomes: string[];
     modules: Module[];
-  }
-  
+    price?: number;
+    isFree?: boolean;
+    instructorId?: string;
+    instructorName?: string;
+    salesCount?: number;
+    createdAt?: string;
+}

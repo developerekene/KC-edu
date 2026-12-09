@@ -1,7 +1,7 @@
-import { StyleSheet } from "react-native";
-import React from "react";
+import React, { useEffect } from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { NavigationContainer } from "@react-navigation/native";
+import LaunchScreen from "../LaunchScreen";
 import HomeScreen from "../HomeScreen";
 
 // Courses
@@ -24,16 +24,29 @@ import SignupScreen from "../SignupScreen";
 import ForgotPasswordScreen from "../ForgotPasswordScreen";
 import TestScreen from "../Testscreen";
 import CreateCoursePage from "../CreateCoursePage";
+import BecomeMentorScreen from "../BecomeMentorScreen";
+import { authService } from "../../redux/configration/auth.service";
 
 const Stack = createNativeStackNavigator();
 
 const Index: React.FC = () => {
+  useEffect(() => {
+    let unsub: (() => void) | undefined;
+    authService.restoreAuthSession().then((cleanup) => {
+      unsub = cleanup;
+    });
+    return () => {
+      unsub?.();
+    };
+  }, []);
+
   return (
     <NavigationContainer>
       <Stack.Navigator
-        initialRouteName="Home"
+        initialRouteName="LaunchScreen"
         screenOptions={{ headerShown: false }}
       >
+        <Stack.Screen name="LaunchScreen" component={LaunchScreen} />
         <Stack.Screen name="Home" component={HomeScreen} />
         <Stack.Screen name="CourseDescription" component={CourseDescription} />
         <Stack.Screen
@@ -81,6 +94,10 @@ const Index: React.FC = () => {
         />
         <Stack.Screen name="TestScreen" component={TestScreen} />
         <Stack.Screen name="CreateCoursePage" component={CreateCoursePage} />
+        <Stack.Screen
+          name="BecomeMentorScreen"
+          component={BecomeMentorScreen}
+        />
       </Stack.Navigator>
     </NavigationContainer>
   );
