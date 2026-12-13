@@ -43,14 +43,27 @@ export const InteractiveCodingSandbox: React.FC = () => {
   const user = useAppSelector((state) => state.user);
   const savedSolutions = user.sandboxSolutions || {};
 
+  const userTrackId = user.careerProfile?.trackId || "frontend-engineering";
+  const orderedLabs = useMemo(() => {
+    return [...CODING_SANDBOX_LABS].sort((a, b) => {
+      const aMatch = a.trackId === userTrackId ? 0 : 1;
+      const bMatch = b.trackId === userTrackId ? 0 : 1;
+      return aMatch - bMatch;
+    });
+  }, [userTrackId]);
+
   const [selectedLabId, setSelectedLabId] = useState<string>(
-    CODING_SANDBOX_LABS[0].id
+    orderedLabs[0].id
   );
+
+  useEffect(() => {
+    setSelectedLabId(orderedLabs[0].id);
+  }, [userTrackId]);
+
   const activeLab: CodingSandboxLab = useMemo(
     () =>
-      CODING_SANDBOX_LABS.find((l) => l.id === selectedLabId) ||
-      CODING_SANDBOX_LABS[0],
-    [selectedLabId]
+      CODING_SANDBOX_LABS.find((l) => l.id === selectedLabId) || orderedLabs[0],
+    [selectedLabId, orderedLabs]
   );
 
   const [code, setCode] = useState<string>(

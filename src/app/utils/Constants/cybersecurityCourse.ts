@@ -8,8 +8,8 @@ const cybersecurityCourse = {
     "Security is every engineer's responsibility—not an afterthought tacked on before launch. In this course, you will learn how attackers think, how to defend against OWASP Top 10 web vulnerabilities, how authentication and encryption protect user data, and how to run structured threat models.",
   level: "Beginner to Intermediate",
   title: "Cybersecurity",
-  careerTrack: "critical-thinking-leadership" as const,
-  targetCareerStage: "year-2" as const,
+  careerTrack: "cybersecurity" as const,
+  targetCareerStage: "year-1" as const,
   skillsTaught: [
     "Threat Modeling",
     "OWASP Top 10 Defense",

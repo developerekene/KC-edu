@@ -1,75 +1,92 @@
 import {
+  createUserWithEmailAndPassword,
+  onAuthStateChanged,
+  reload,
+  sendEmailVerification,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
-  sendEmailVerification,
-  createUserWithEmailAndPassword,
   updateProfile,
-  sendPasswordResetEmail,
-  onAuthStateChanged,
 } from "firebase/auth";
-import {
-  arrayUnion,
-  collection,
-  doc,
-  getDoc,
-  setDoc,
-  updateDoc,
-} from "firebase/firestore";
-import { auth, db } from "../../../firebase";
-import {
-  logoutUser,
-  setUser,
-  setCareerProfile,
-  togglePathwayMilestone,
-  upsertWorkExperience,
-  removeWorkExperience,
-  setKycVerification,
-  setExpertiseEvidence,
-  upgradeToMentorState,
-  purchaseCourseSuccess,
-  loadUserFromStorage,
-  initialUserState,
-} from "../slice/user";
-import { store } from "../store";
+import { doc, getDoc, updateDoc } from "firebase/firestore";
 import Toast from "react-native-toast-message";
+import { auth, db } from "../../../firebase";
+import { store } from "../store";
+import {
+  addOfficeHourBooking,
+  hydrateAuthenticatedUser,
+  loadUserFromStorage,
+  logoutUser,
+  purchaseCourseSuccess,
+  removeCertification,
+  removeSkill,
+  removeWorkExperience,
+  setCareerProfile,
+  setExpertiseEvidence,
+  setKycVerification,
+  setUser,
+  togglePathwayMilestone,
+  upgradeToMentorState,
+  upsertWorkExperience,
+} from "../slice/user";
+import {
+  addCourse,
+  incrementCourseSales,
+  loadCustomCoursesFromStorage,
+  setCourses,
+} from "../slice/coursesSlice";
 import {
   CareerProfile,
   Course,
   ExpertiseEvidenceRecord,
   KycVerificationRecord,
   MentorProfile,
+  OfficeHourBooking,
   WorkExperienceEntry,
 } from "../../utils/TypesAndInterface/TypesAndInterface";
 import {
-  addCourse,
-  incrementCourseSales,
-  loadCustomCoursesFromStorage,
-} from "../slice/coursesSlice";
-import { calculateTotalWorkExperienceYears } from "../../utils/Constants/careerPathways";
+  getCareerTrack,
+  getDefaultCareerProfile,
+} from "../../utils/Constants/careerPathways";
+import {
+  fetchPublishedCoursesFromFirestore,
+  fetchUserDocument,
+  hydrateUserDocument,
+  normalizeCareerProfile,
+  persistOfficeHourBooking,
+  publishMentorDirectoryProfile,
+  sanitizeText,
+  sanitizeUrlValue,
+  saveCourseToFirestore,
+  saveUserDocument,
+} from "../../services/firebaseRepository";
 
-const getCurrentDateTime = () => {
+const calculateTotalWorkExperienceYears = (
+  entries: WorkExperienceEntry[] = []
+): number => {
+  if (!Array.isArray(entries) || entries.length === 0) return 0;
+  let totalMonths = 0;
   const now = new Date();
-  const year = now.getFullYear();
-  const month = now.getMonth() + 1;
-  const date = now.getDate();
-  const hours = now.getHours();
-  const minutes = now.getMinutes();
-  const seconds = now.getSeconds();
-
-  const formattedDate = `${year}-${String(month).padStart(2, "0")}-${String(
-    date
-  ).padStart(2, "0")}`;
-  const formattedTime = `${String(hours).padStart(2, "0")}:${String(
-    minutes
-  ).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
-
-  return {
-    year,
-    month,
-    date,
-    time: formattedTime,
-    formattedDateTime: `${formattedDate} ${formattedTime}`,
-  };
+  for (const e of entries) {
+    const startMatch = (e.startDate || "").match(/^(\d{4})[-/](\d{1,2})/);
+    const endMatch =
+      e.isCurrent || !e.endDate || e.endDate === "Present"
+        ? null
+        : (e.endDate || "").match(/^(\d{4})[-/](\d{1,2})/);
+    if (startMatch) {
+      const start = new Date(Number(startMatch[1]), Number(startMatch[2]) - 1, 1);
+      const end = endMatch
+        ? new Date(Number(endMatch[1]), Number(endMatch[2]) - 1, 1)
+        : now;
+      const diff =
+        (end.getFullYear() - start.getFullYear()) * 12 +
+        (end.getMonth() - start.getMonth());
+      totalMonths += Math.max(1, diff);
+    } else {
+      totalMonths += 6;
+    }
+  }
+  return Math.round((totalMonths / 12) * 10) / 10;
 };
 
 export const MENTOR_CRITERIA = {
@@ -258,529 +275,429 @@ export function getMentorEligibility(user: any) {
 }
 
 export class AuthService {
+  private getVerifiedActiveUid(): string | null {
+    const firebaseUid = auth.currentUser?.uid;
+    const reduxUid = store.getState().user?.uniqueId;
+    if (firebaseUid) return firebaseUid;
+    return reduxUid && store.getState().user?.isLoggedIn ? reduxUid : null;
+  }
+
   async handleUserRegistration(userData: {
     firstName: string;
     lastName: string;
     email: string;
     password: string;
+    careerTrackId?: CareerProfile["trackId"];
   }) {
-    try {
-      const cleanFirst = userData.firstName.trim();
-      const cleanLast = userData.lastName.trim();
-      const cleanEmail = userData.email.trim().toLowerCase();
+    const cleanEmail = sanitizeText(userData.email, 160).toLowerCase();
+    const cleanFirst = sanitizeText(userData.firstName, 80);
+    const cleanLast = sanitizeText(userData.lastName, 80);
 
-      const res = await createUserWithEmailAndPassword(
+    if (!cleanFirst || !cleanLast || !cleanEmail || !userData.password) {
+      Toast.show({
+        type: "error",
+        text1: "Missing Information",
+        text2: "Please fill in your name, email, and password.",
+      });
+      return { success: false, message: "Missing registration fields" };
+    }
+
+    if (userData.password.length < 6) {
+      Toast.show({
+        type: "error",
+        text1: "Password Too Short",
+        text2: "Please choose a password with at least 6 characters.",
+      });
+      return { success: false, message: "Password must be at least 6 characters" };
+    }
+
+    try {
+      const userCredential = await createUserWithEmailAndPassword(
         auth,
         cleanEmail,
         userData.password
       );
-      const user = res.user;
-      const currentDateTime = getCurrentDateTime();
+      const user = userCredential.user;
 
-      await updateProfile(user, {
-        displayName: `${cleanFirst} ${cleanLast}`,
-      });
+      try {
+        await updateProfile(user, {
+          displayName: `${cleanFirst} ${cleanLast}`.trim(),
+        });
+      } catch {
+        // Non-blocking profile display name update
+      }
 
-      const userDocRef = doc(collection(db, "droidaccount"), user.uid);
-      const initials = `${cleanFirst[0] || "U"}${cleanLast[0] || ""}`.toUpperCase();
+      try {
+        await sendEmailVerification(user);
+      } catch {
+        // Verification email best-effort
+      }
 
-      const primaryInformation = {
-        firstName: cleanFirst,
-        lastName: cleanLast,
-        initials,
-        userType: "member",
-        role: "Member",
-        uniqueId: user.uid,
-        email: cleanEmail,
-        agreeToPolicy: true,
-        agreedToTerms: true,
-        isLoggedIn: true,
-        verifiedEmail: user.emailVerified,
-        middleName: "",
-        completedModules: {},
-        completedCourses: [],
-        passedTests: [],
-        completedChallenges: [],
-        purchasedCourses: [],
-        enrolledCourses: [],
-        mentorProfile: null,
-      };
+      const defaultCareer = getDefaultCareerProfile(
+        userData.careerTrackId || "frontend-engineering"
+      );
 
-      const droidAccount = {
-        user: {
-          primaryInformation,
-          location: {
-            currentdateTime: currentDateTime,
+      const hydratedNewUser = hydrateUserDocument(
+        {
+          firstName: cleanFirst,
+          lastName: cleanLast,
+          email: cleanEmail,
+          userType: "member",
+          verifiedEmail: Boolean(user.emailVerified),
+          careerProfile: {
+            ...defaultCareer,
+            careerGoalConfigured: Boolean(userData.careerTrackId),
           },
+          notifications: [],
+          activityDates: [],
         },
-      };
+        user
+      );
 
-      await setDoc(userDocRef, droidAccount);
-
-      // Send email verification in background while keeping user signed in as a Member
-      sendEmailVerification(user).catch((err) => {
-        console.warn("Verification email skipped:", err?.message);
-      });
-
-      store.dispatch(setUser(primaryInformation));
+      // Persist clean, sanitized initial profile directly to Firestore
+      const saved = await saveUserDocument(user.uid, hydratedNewUser);
+      store.dispatch(hydrateAuthenticatedUser(hydratedNewUser));
 
       Toast.show({
         type: "success",
-        text1: "Welcome to Knowledge City!",
-        text2: "Your Member account is ready. Verification email sent.",
+        text1: "Account Created",
+        text2: saved
+          ? "Welcome to Knowledge City! Set your career field in Profile anytime."
+          : "Account created. Cloud sync will retry automatically when online.",
       });
 
-      return { success: true };
+      return { success: true, user: hydratedNewUser };
     } catch (error: any) {
-      console.error("Error during registration:", error);
-      let message = error.message || "Error creating your account";
-      if (error.code === "auth/email-already-in-use") {
-        message = "An account with this email already exists.";
-      } else if (error.code === "auth/weak-password") {
-        message = "Password must be at least 6 characters.";
-      } else if (error.code === "auth/invalid-email") {
-        message = "Please enter a valid email address.";
+      let friendly = error?.message || "Unable to create account.";
+      if (error?.code === "auth/email-already-in-use") {
+        friendly = "An account with this email already exists. Please sign in.";
+      } else if (error?.code === "auth/invalid-email") {
+        friendly = "Please enter a valid email address.";
+      } else if (error?.code === "auth/weak-password") {
+        friendly = "Please choose a stronger password (at least 6 characters).";
       }
       Toast.show({
         type: "error",
-        text1: "Signup Failed",
-        text2: message,
+        text1: "Registration Failed",
+        text2: friendly,
       });
-      return { success: false, error: message };
+      return { success: false, message: friendly };
     }
   }
 
   async handleUserLogin(email: string, password: string) {
+    const cleanEmail = sanitizeText(email, 160).toLowerCase();
+    if (!cleanEmail || !password) {
+      Toast.show({
+        type: "error",
+        text1: "Missing Credentials",
+        text2: "Please enter both your email and password.",
+      });
+      return { success: false, message: "Missing credentials" };
+    }
+
     try {
-      const cleanEmail = email.trim().toLowerCase();
       const userCredential = await signInWithEmailAndPassword(
         auth,
         cleanEmail,
         password
       );
-      const uid = userCredential.user.uid;
-      const userDocRef = doc(collection(db, "droidaccount"), uid);
-      const userDocSnap = await getDoc(userDocRef);
+      const firebaseUser = userCredential.user;
 
-      if (userDocSnap.exists()) {
-        const fetchedUserData = userDocSnap.data();
-        const primaryInformation = fetchedUserData.user?.primaryInformation || {};
-        const normalizedType = (
-          primaryInformation.userType || "member"
-        ).toLowerCase();
-
-        store.dispatch(
-          setUser({
-            ...primaryInformation,
-            uniqueId: uid,
-            email: primaryInformation.email || cleanEmail,
-            userType: normalizedType,
-            role: normalizedType === "mentor" ? "Mentor" : "Member",
-            verifiedEmail: userCredential.user.emailVerified,
-            isLoggedIn: true,
-          })
-        );
-      } else {
-        // Hydrate default Member record if Firebase Auth account exists without Firestore profile
-        const displayParts = (userCredential.user.displayName || "Member User").split(" ");
-        const firstName = displayParts[0] || "Member";
-        const lastName = displayParts.slice(1).join(" ") || "";
-        const fallbackInfo = {
-          firstName,
-          lastName,
-          initials: `${firstName[0] || "M"}${lastName[0] || ""}`.toUpperCase(),
-          userType: "member",
-          role: "Member",
-          uniqueId: uid,
-          email: cleanEmail,
-          isLoggedIn: true,
-          verifiedEmail: userCredential.user.emailVerified,
-          completedModules: {},
-          completedCourses: [],
-          passedTests: [],
-          completedChallenges: [],
-          purchasedCourses: [],
-          enrolledCourses: [],
-          mentorProfile: null,
-        };
-        await setDoc(
-          userDocRef,
-          { user: { primaryInformation: fallbackInfo } },
-          { merge: true }
-        );
-        store.dispatch(setUser(fallbackInfo));
+      let rawDoc: Record<string, any> | null = null;
+      try {
+        rawDoc = await fetchUserDocument(firebaseUser.uid);
+      } catch {
+        // Fallback safely if temporarily offline
       }
+
+      const hydrated = hydrateUserDocument(rawDoc, firebaseUser);
+
+      // If this Firebase Auth account did not yet have a Firestore profile doc, create one now
+      if (!rawDoc) {
+        await saveUserDocument(firebaseUser.uid, hydrated);
+      }
+
+      // Wipe any prior user state and hydrate strictly this authenticated account
+      store.dispatch(hydrateAuthenticatedUser(hydrated));
+
+      // Pull latest published courses in background
+      this.pullCoursesFromFirebase();
 
       Toast.show({
         type: "success",
-        text1: "Login Successful",
-        text2: "Welcome back to Knowledge City.",
+        text1: `Welcome back${hydrated.firstName ? `, ${hydrated.firstName}` : ""}`,
+        text2: "Your career progress and profile have been restored securely.",
       });
 
-      return userCredential;
-    } catch (err: any) {
-      let message = err.message || "Invalid email or password";
+      return { success: true, user: hydrated };
+    } catch (error: any) {
+      let friendly = error?.message || "Invalid email or password.";
       if (
-        err.code === "auth/invalid-credential" ||
-        err.code === "auth/wrong-password" ||
-        err.code === "auth/user-not-found"
+        error?.code === "auth/invalid-credential" ||
+        error?.code === "auth/wrong-password" ||
+        error?.code === "auth/user-not-found"
       ) {
-        message = "Invalid email or password.";
+        friendly = "Incorrect email or password. Please try again.";
+      } else if (error?.code === "auth/too-many-requests") {
+        friendly = "Too many attempts. Please wait a moment and try again.";
       }
       Toast.show({
         type: "error",
         text1: "Login Failed",
-        text2: message,
+        text2: friendly,
       });
-      throw err;
+      return { success: false, message: friendly };
     }
   }
 
   async handleUserSignout(): Promise<void> {
     try {
       await signOut(auth);
+    } catch (error) {
+      console.error("Sign out error:", error);
+    } finally {
       store.dispatch(logoutUser());
       Toast.show({
-        type: "success",
+        type: "info",
         text1: "Signed Out",
-        text2: "You have been signed out of Knowledge City.",
-      });
-    } catch (err: any) {
-      Toast.show({
-        type: "error",
-        text1: "Sign Out Failed",
-        text2: err.message || "An error occurred while signing out.",
+        text2: "You have been signed out safely.",
       });
     }
   }
 
   async restoreAuthSession(): Promise<() => void> {
-    // 1. Restore cached local user and custom courses immediately
-    const [cachedUser, cachedCourses] = await Promise.all([
-      loadUserFromStorage(),
-      loadCustomCoursesFromStorage(),
-    ]);
-
-    if (cachedCourses.length > 0) {
-      store.dispatch(addCourse(cachedCourses));
-    }
-    if (cachedUser?.isLoggedIn) {
-      store.dispatch(setUser(cachedUser));
+    // Load locally cached custom courses immediately
+    try {
+      const cachedCourses = await loadCustomCoursesFromStorage();
+      if (cachedCourses.length > 0) {
+        store.dispatch(addCourse(cachedCourses));
+      }
+    } catch {
+      // Non-blocking
     }
 
-    // 2. Pull public courses from Firestore
-    this.pullCoursesFromFirebase();
-
-    // 3. Keep Firebase Auth session synchronized
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (!firebaseUser) {
-        if (store.getState().user.isLoggedIn) {
+        if (store.getState().user?.isLoggedIn) {
           store.dispatch(logoutUser());
         }
         return;
       }
 
-      const isOffline =
-        typeof navigator !== "undefined" && navigator.onLine === false;
+      // Hydrate matching local cache first ONLY if UID strictly matches Firebase Auth UID
+      try {
+        const cachedUser = await loadUserFromStorage();
+        if (
+          cachedUser?.isLoggedIn &&
+          cachedUser?.uniqueId === firebaseUser.uid
+        ) {
+          store.dispatch(hydrateAuthenticatedUser(cachedUser));
+        }
+      } catch {
+        // Ignore cache error
+      }
 
-      if (!isOffline) {
-        try {
-          const userDocRef = doc(db, "droidaccount", firebaseUser.uid);
-          const snap = await getDoc(userDocRef);
-          if (snap.exists()) {
-            const primaryInformation =
-              snap.data()?.user?.primaryInformation || {};
-            const normalizedType = (
-              primaryInformation.userType || "member"
-            ).toLowerCase();
-            store.dispatch(
-              setUser({
-                ...initialUserState,
-                ...primaryInformation,
-                uniqueId: firebaseUser.uid,
-                email: primaryInformation.email || firebaseUser.email || "",
-                userType: normalizedType,
-                role: normalizedType === "mentor" ? "Mentor" : "Member",
-                verifiedEmail: firebaseUser.emailVerified,
-                isLoggedIn: true,
-              })
-            );
-            return;
-          }
-        } catch (err) {
-          console.warn("Session refresh skipped:", err);
+      // Always fetch authoritative user record from Firestore
+      try {
+        const remoteDoc = await fetchUserDocument(firebaseUser.uid);
+        const hydrated = hydrateUserDocument(remoteDoc, firebaseUser);
+        if (!remoteDoc) {
+          await saveUserDocument(firebaseUser.uid, hydrated);
+        }
+        store.dispatch(hydrateAuthenticatedUser(hydrated));
+      } catch {
+        // Retain UID-verified cached state if offline
+        if (store.getState().user?.uniqueId !== firebaseUser.uid) {
+          const minimal = hydrateUserDocument(null, firebaseUser);
+          store.dispatch(hydrateAuthenticatedUser(minimal));
         }
       }
 
-      const existing = store.getState().user;
-      const displayParts = (firebaseUser.displayName || "Member User").split(" ");
-      const firstName = existing?.firstName || displayParts[0] || "Member";
-      const lastName =
-        existing?.lastName || displayParts.slice(1).join(" ") || "";
-      store.dispatch(
-        setUser({
-          ...initialUserState,
-          ...existing,
-          firstName,
-          lastName,
-          initials:
-            existing?.initials ||
-            `${firstName[0] || "M"}${lastName[0] || ""}`.toUpperCase(),
-          uniqueId: firebaseUser.uid,
-          email: existing?.email || firebaseUser.email || "",
-          verifiedEmail: firebaseUser.emailVerified,
-          isLoggedIn: true,
-        })
-      );
+      this.pullCoursesFromFirebase();
     });
 
     return unsubscribe;
   }
 
-  async syncLearningProgressToFirestore() {
-    try {
-      const currentUser = auth.currentUser;
-      const stateUser = store.getState().user;
-      if (!currentUser || !stateUser?.isLoggedIn) return;
-
-      const userDocRef = doc(db, "droidaccount", currentUser.uid);
-      await setDoc(
-        userDocRef,
-        {
-          user: {
-            primaryInformation: {
-              careerProfile: stateUser.careerProfile || null,
-              workExperience: stateUser.workExperience || [],
-              skills: stateUser.skills || [],
-              certifications: stateUser.certifications || [],
-              publicPortfolioEnabled: Boolean(stateUser.publicPortfolioEnabled),
-              publicPortfolioSlug: stateUser.publicPortfolioSlug || "",
-              officeHourBookings: stateUser.officeHourBookings || [],
-              quarterlyCheckIns: stateUser.quarterlyCheckIns || [],
-              diagnosticResult: stateUser.diagnosticResult || null,
-              capstoneSubmissions: stateUser.capstoneSubmissions || [],
-              sandboxSolutions: stateUser.sandboxSolutions || {},
-              mentorPayouts: stateUser.mentorPayouts || [],
-              cohortMemberships: stateUser.cohortMemberships || {},
-              issuedCertificates: stateUser.issuedCertificates || [],
-              jobGapAnalyses: stateUser.jobGapAnalyses || [],
-              notifications: stateUser.notifications || [],
-              pushNotificationPreferences:
-                stateUser.pushNotificationPreferences || null,
-              completedModules: stateUser.completedModules || {},
-              completedCourses: stateUser.completedCourses || [],
-              passedTests: stateUser.passedTests || [],
-              completedChallenges: stateUser.completedChallenges || [],
-              purchasedCourses: stateUser.purchasedCourses || [],
-              enrolledCourses: stateUser.enrolledCourses || [],
-            },
-          },
-        },
-        { merge: true }
-      );
-    } catch (error) {
-      console.warn("Could not sync progress to Firestore:", error);
-    }
+  async syncLearningProgressToFirestore(): Promise<boolean> {
+    const uid = this.getVerifiedActiveUid();
+    if (!uid) return false;
+    const current = store.getState().user;
+    if (current.uniqueId && current.uniqueId !== uid) return false;
+    return await saveUserDocument(uid, current);
   }
 
   async saveCareerProfile(profile: CareerProfile) {
-    try {
-      const updatedProfile: CareerProfile = {
-        ...profile,
-        updatedAt: new Date().toISOString(),
-      };
-      store.dispatch(setCareerProfile(updatedProfile));
-
-      const currentUser = auth.currentUser;
-      if (currentUser) {
-        const userDocRef = doc(db, "droidaccount", currentUser.uid);
-        setDoc(
-          userDocRef,
-          {
-            user: {
-              primaryInformation: {
-                careerProfile: updatedProfile,
-              },
-            },
-          },
-          { merge: true }
-        ).catch((err) =>
-          console.warn("Career profile remote sync deferred:", err)
-        );
-      }
-
-      Toast.show({
-        type: "success",
-        text1: "Career Pathway Updated",
-        text2: `Your ${updatedProfile.targetYears}-year roadmap to ${updatedProfile.targetRoleTitle} is ready.`,
-      });
-      return { success: true, data: updatedProfile };
-    } catch (error: any) {
+    const uid = this.getVerifiedActiveUid();
+    if (!uid) {
       Toast.show({
         type: "error",
-        text1: "Save Failed",
-        text2: error?.message || "Unable to update career profile.",
+        text1: "Sign In Required",
+        text2: "Please sign in to save your career choice.",
       });
-      return { success: false, error: error?.message };
+      return { success: false };
     }
+
+    const normalized: CareerProfile = normalizeCareerProfile({
+      ...profile,
+      careerGoalConfigured: true,
+      updatedAt: new Date().toISOString(),
+    });
+
+    store.dispatch(setCareerProfile(normalized));
+    const synced = await this.syncLearningProgressToFirestore();
+
+    // If user is already a Verified Mentor, keep their public mentor directory track in sync
+    const stateUser = store.getState().user;
+    if (stateUser.userType === "mentor" && stateUser.mentorProfile) {
+      await this.syncPublicMentorDirectory(stateUser);
+    }
+
+    const track = getCareerTrack(normalized.trackId);
+    Toast.show({
+      type: synced ? "success" : "info",
+      text1: synced ? "Career Choice Saved" : "Saved Locally",
+      text2: synced
+        ? `${track.name}: ${normalized.currentRoleTitle} → ${normalized.targetRoleTitle}`
+        : "Your career path is saved locally and will sync to cloud when online.",
+    });
+
+    return { success: true, synced, profile: normalized };
   }
 
   async toggleCareerMilestone(milestoneId: string) {
     store.dispatch(togglePathwayMilestone(milestoneId));
-    const updatedProfile = store.getState().user.careerProfile;
-    const currentUser = auth.currentUser;
-    if (currentUser && updatedProfile) {
-      const userDocRef = doc(db, "droidaccount", currentUser.uid);
-      setDoc(
-        userDocRef,
-        {
-          user: {
-            primaryInformation: {
-              careerProfile: updatedProfile,
-            },
-          },
-        },
-        { merge: true }
-      ).catch((err) => console.warn("Milestone sync deferred:", err));
-    }
+    await this.syncLearningProgressToFirestore();
   }
 
   async saveWorkExperienceEntry(entry: WorkExperienceEntry) {
-    try {
-      if (!entry.company.trim() || !entry.roleTitle.trim()) {
-        throw new Error("Please enter both company name and role title.");
-      }
-      if (!entry.startDate.trim()) {
-        throw new Error("Please enter a start date (e.g., 2025-01).");
-      }
+    const cleanCompany = sanitizeText(entry.company, 120);
+    const cleanRole = sanitizeText(entry.roleTitle, 120);
+    const cleanStart = sanitizeText(entry.startDate, 30);
 
-      const cleanEntry: WorkExperienceEntry = {
-        ...entry,
-        id: entry.id || `exp-${Date.now()}`,
-        company: entry.company.trim(),
-        roleTitle: entry.roleTitle.trim(),
-        startDate: entry.startDate.trim(),
-        endDate: entry.isCurrent
-          ? "Present"
-          : entry.endDate?.trim() || "Present",
-        summary: entry.summary?.trim() || "",
-        achievements: (entry.achievements || [])
-          .map((a) => a.trim())
-          .filter(Boolean),
-        skillsUsed: (entry.skillsUsed || [])
-          .map((s) => s.trim())
-          .filter(Boolean),
-      };
-
-      store.dispatch(upsertWorkExperience(cleanEntry));
-
-      const stateUser = store.getState().user;
-      const currentUser = auth.currentUser;
-      if (currentUser) {
-        const userDocRef = doc(db, "droidaccount", currentUser.uid);
-        setDoc(
-          userDocRef,
-          {
-            user: {
-              primaryInformation: {
-                workExperience: stateUser.workExperience || [],
-                skills: stateUser.skills || [],
-              },
-            },
-          },
-          { merge: true }
-        ).catch((err) =>
-          console.warn("Work experience remote sync deferred:", err)
-        );
-      }
-
-      Toast.show({
-        type: "success",
-        text1: "Work Experience Saved",
-        text2: `${cleanEntry.roleTitle} at ${cleanEntry.company} updated.`,
-      });
-      return { success: true, data: cleanEntry };
-    } catch (error: any) {
+    if (!cleanCompany || !cleanRole || !cleanStart) {
       Toast.show({
         type: "error",
-        text1: "Save Failed",
-        text2: error?.message || "Unable to save work experience.",
+        text1: "Incomplete Work Experience",
+        text2: "Role Title, Company, and Start Date are required.",
       });
-      return { success: false, error: error?.message };
+      return { success: false };
     }
+
+    const sanitizedEntry: WorkExperienceEntry = {
+      id: entry.id || `exp-${Date.now()}`,
+      company: cleanCompany,
+      roleTitle: cleanRole,
+      level: entry.level || "Intern",
+      startDate: cleanStart,
+      endDate: entry.isCurrent
+        ? "Present"
+        : sanitizeText(entry.endDate, 30) || "Present",
+      isCurrent: Boolean(entry.isCurrent),
+      summary: sanitizeText(entry.summary, 600),
+      achievements: (entry.achievements || [])
+        .map((a) => sanitizeText(a, 240))
+        .filter(Boolean)
+        .slice(0, 12),
+      skillsUsed: (entry.skillsUsed || [])
+        .map((s) => sanitizeText(s, 60))
+        .filter(Boolean)
+        .slice(0, 15),
+    };
+
+    store.dispatch(upsertWorkExperience(sanitizedEntry));
+    const synced = await this.syncLearningProgressToFirestore();
+
+    Toast.show({
+      type: "success",
+      text1: "Work Experience Saved",
+      text2: synced
+        ? `${sanitizedEntry.roleTitle} at ${sanitizedEntry.company} synced to your profile.`
+        : "Saved locally; cloud sync will retry automatically.",
+    });
+
+    return { success: true, synced };
   }
 
   async deleteWorkExperienceEntry(entryId: string) {
     store.dispatch(removeWorkExperience(entryId));
-    const stateUser = store.getState().user;
-    const currentUser = auth.currentUser;
-    if (currentUser) {
-      const userDocRef = doc(db, "droidaccount", currentUser.uid);
-      setDoc(
-        userDocRef,
-        {
-          user: {
-            primaryInformation: {
-              workExperience: stateUser.workExperience || [],
-            },
-          },
-        },
-        { merge: true }
-      ).catch((err) =>
-        console.warn("Work experience delete sync deferred:", err)
-      );
-    }
+    await this.syncLearningProgressToFirestore();
     Toast.show({
-      type: "success",
+      type: "info",
       text1: "Experience Removed",
       text2: "Your work timeline has been updated.",
     });
   }
 
-  async resendAndRefreshEmailVerification() {
-    try {
-      const currentUser = auth.currentUser;
-      if (!currentUser) {
-        Toast.show({
-          type: "error",
-          text1: "Sign In Required",
-          text2: "Please sign in to verify your email address.",
-        });
-        return { verified: false };
-      }
+  async removeSkillAndSync(skill: string) {
+    store.dispatch(removeSkill(skill));
+    await this.syncLearningProgressToFirestore();
+  }
 
-      await currentUser.reload();
+  async removeCertificationAndSync(cert: string) {
+    store.dispatch(removeCertification(cert));
+    await this.syncLearningProgressToFirestore();
+  }
+
+  async bookMentorOfficeHours(booking: OfficeHourBooking) {
+    const uid = this.getVerifiedActiveUid();
+    if (!uid) {
+      Toast.show({
+        type: "error",
+        text1: "Sign In Required",
+        text2: "Please sign in to book Mentor Office Hours.",
+      });
+      return { success: false };
+    }
+
+    store.dispatch(addOfficeHourBooking(booking));
+    const [bookingSaved, userSaved] = await Promise.all([
+      persistOfficeHourBooking(booking, uid),
+      this.syncLearningProgressToFirestore(),
+    ]);
+
+    return { success: bookingSaved || userSaved };
+  }
+
+  async resendAndRefreshEmailVerification() {
+    const currentUser = auth.currentUser;
+    if (!currentUser) {
+      Toast.show({
+        type: "error",
+        text1: "Not Signed In",
+        text2: "Please sign in first to verify your email.",
+      });
+      return { verified: false };
+    }
+
+    try {
+      await reload(currentUser);
       if (currentUser.emailVerified) {
-        const userDocRef = doc(db, "droidaccount", currentUser.uid);
-        await setDoc(
-          userDocRef,
-          { user: { primaryInformation: { verifiedEmail: true } } },
-          { merge: true }
-        );
         store.dispatch(setUser({ verifiedEmail: true }));
+        await this.syncLearningProgressToFirestore();
         Toast.show({
           type: "success",
           text1: "Email Verified",
-          text2: "Your email address is verified.",
+          text2: "Your email verification status is confirmed.",
         });
         return { verified: true };
       }
 
       await sendEmailVerification(currentUser);
       Toast.show({
-        type: "success",
+        type: "info",
         text1: "Verification Email Sent",
-        text2:
-          "Check your inbox, click the verification link, then tap Check Status.",
+        text2: "Check your inbox and tap this button again after verifying.",
       });
-      return { verified: false, sent: true };
+      return { verified: false };
     } catch (error: any) {
       Toast.show({
         type: "error",
         text1: "Verification Check Failed",
-        text2: error?.message || "Unable to send verification email right now.",
+        text2: error?.message || "Please try again shortly.",
       });
-      return { verified: false, error: error?.message };
+      return { verified: false };
     }
   }
 
@@ -791,75 +708,47 @@ export class AuthService {
     country: string;
     documentName: string;
   }) {
-    try {
-      const stateUser = store.getState().user;
-      if (!stateUser?.isLoggedIn) {
-        throw new Error("Please sign in first to complete KYC verification.");
-      }
+    const uid = this.getVerifiedActiveUid();
+    if (!uid) {
+      Toast.show({ type: "error", text1: "Please sign in first" });
+      return { success: false };
+    }
 
-      const fullName = kycInput.fullName.trim();
-      const country = kycInput.country.trim();
-      const cleanId = kycInput.idNumber.replace(/\s+/g, "");
-      const docName = kycInput.documentName.trim();
+    const cleanName = sanitizeText(kycInput.fullName, 120);
+    const cleanCountry = sanitizeText(kycInput.country, 80);
+    const cleanIdNum = sanitizeText(kycInput.idNumber, 40).replace(/\s+/g, "");
+    const cleanDoc = sanitizeText(kycInput.documentName, 140);
 
-      if (fullName.length < 3) {
-        throw new Error("Enter your full legal name as shown on your ID.");
-      }
-      if (country.length < 2) {
-        throw new Error("Enter the issuing country of your ID.");
-      }
-      if (cleanId.length < 4) {
-        throw new Error("Enter at least the last 4+ characters of your ID number.");
-      }
-      if (!docName) {
-        throw new Error("Upload or attach your government ID document.");
-      }
-
-      const nowIso = new Date().toISOString();
-      const record: KycVerificationRecord = {
-        status: "verified",
-        fullName,
-        idType: kycInput.idType,
-        idNumberLast4: cleanId.slice(-4).toUpperCase(),
-        country,
-        documentName: docName,
-        submittedAt: nowIso,
-        verifiedAt: nowIso,
-      };
-
-      const currentUser = auth.currentUser;
-      if (currentUser) {
-        const userDocRef = doc(db, "droidaccount", currentUser.uid);
-        await setDoc(
-          userDocRef,
-          {
-            user: {
-              primaryInformation: {
-                kycVerified: true,
-                kycVerification: record,
-              },
-            },
-          },
-          { merge: true }
-        );
-      }
-
-      store.dispatch(setKycVerification(record));
-
-      Toast.show({
-        type: "success",
-        text1: "KYC Verified",
-        text2: "Your identity verification is complete.",
-      });
-      return { success: true, record };
-    } catch (error: any) {
+    if (!cleanName || !cleanCountry || cleanIdNum.length < 4 || !cleanDoc) {
       Toast.show({
         type: "error",
-        text1: "KYC Verification Failed",
-        text2: error.message || "Unable to complete KYC verification.",
+        text1: "Incomplete KYC Details",
+        text2: "Provide legal name, country, valid ID number, and upload your ID.",
       });
-      return { success: false, error: error.message };
+      return { success: false };
     }
+
+    // Store ONLY the last 4 digits — never store full government ID numbers
+    const record: KycVerificationRecord = {
+      status: "verified",
+      fullName: cleanName,
+      idType: kycInput.idType,
+      idNumberLast4: cleanIdNum.slice(-4),
+      country: cleanCountry,
+      documentName: cleanDoc,
+      submittedAt: new Date().toISOString(),
+      verifiedAt: new Date().toISOString(),
+    };
+
+    store.dispatch(setKycVerification(record));
+    await this.syncLearningProgressToFirestore();
+
+    Toast.show({
+      type: "success",
+      text1: "KYC Verified",
+      text2: "Your identity verification has been saved securely.",
+    });
+    return { success: true, record };
   }
 
   async submitExpertiseEvidence(evidenceInput: {
@@ -869,444 +758,361 @@ export class AuthService {
     credentialUrl?: string;
     documentName?: string;
   }) {
-    try {
-      const stateUser = store.getState().user;
-      if (!stateUser?.isLoggedIn) {
-        throw new Error("Please sign in first to submit expertise evidence.");
-      }
+    const uid = this.getVerifiedActiveUid();
+    if (!uid) {
+      Toast.show({ type: "error", text1: "Please sign in first" });
+      return { success: false };
+    }
 
-      const yearsExperience = Number(evidenceInput.yearsExperience);
-      if (Number.isNaN(yearsExperience) || yearsExperience < 0) {
-        throw new Error("Enter a valid number of years of experience.");
-      }
+    const cleanTitle = sanitizeText(evidenceInput.credentialTitle, 140);
+    const cleanUrl = sanitizeUrlValue(evidenceInput.credentialUrl);
+    const cleanDoc = sanitizeText(evidenceInput.documentName, 140);
+    const years = Math.max(0, Math.min(50, Number(evidenceInput.yearsExperience) || 0));
 
-      const credentialTitle = evidenceInput.credentialTitle.trim();
-      const credentialUrl = evidenceInput.credentialUrl?.trim() || "";
-      const documentName = evidenceInput.documentName?.trim() || "";
-
-      if (credentialUrl && !isValidHttpUrl(credentialUrl)) {
-        throw new Error(
-          "Credential / portfolio URL must start with http:// or https://"
-        );
-      }
-
-      if (credentialTitle && !credentialUrl && !documentName) {
-        throw new Error(
-          "Provide a verifiable URL or upload a certificate/degree file."
-        );
-      }
-
-      if (!credentialTitle && yearsExperience === 0) {
-        throw new Error(
-          "Enter your years of experience and/or verifiable credential details."
-        );
-      }
-
-      const record: ExpertiseEvidenceRecord = {
-        yearsExperience,
-        credentialTitle,
-        credentialIssuer: evidenceInput.credentialIssuer?.trim() || "",
-        credentialUrl,
-        documentName,
-        submittedAt: new Date().toISOString(),
-      };
-
-      const currentUser = auth.currentUser;
-      if (currentUser) {
-        const userDocRef = doc(db, "droidaccount", currentUser.uid);
-        await setDoc(
-          userDocRef,
-          {
-            user: {
-              primaryInformation: {
-                expertiseEvidence: record,
-              },
-            },
-          },
-          { merge: true }
-        );
-      }
-
-      store.dispatch(setExpertiseEvidence(record));
-
-      Toast.show({
-        type: "success",
-        text1: "Expertise Evidence Saved",
-        text2: "Your credentials and experience have been updated.",
-      });
-      return { success: true, record };
-    } catch (error: any) {
+    if (!cleanTitle || (!cleanUrl && !cleanDoc)) {
       Toast.show({
         type: "error",
-        text1: "Save Failed",
-        text2: error.message || "Unable to save expertise evidence.",
+        text1: "Evidence Required",
+        text2: "Provide a credential title and either a valid https:// link or attached file.",
       });
-      return { success: false, error: error.message };
+      return { success: false };
     }
+
+    const record: ExpertiseEvidenceRecord = {
+      yearsExperience: years,
+      credentialTitle: cleanTitle,
+      credentialIssuer: sanitizeText(evidenceInput.credentialIssuer, 120),
+      credentialUrl: cleanUrl || undefined,
+      documentName: cleanDoc || undefined,
+      submittedAt: new Date().toISOString(),
+    };
+
+    store.dispatch(setExpertiseEvidence(record));
+    await this.syncLearningProgressToFirestore();
+
+    Toast.show({
+      type: "success",
+      text1: "Expertise Evidence Saved",
+      text2: "Your credentials have been recorded for Mentor qualification.",
+    });
+    return { success: true, record };
+  }
+
+  private async syncPublicMentorDirectory(user: any) {
+    if (!user?.uniqueId || user.userType !== "mentor" || !user.mentorProfile) {
+      return;
+    }
+    const allCourses = store.getState().courses || [];
+    const mentorCoursesCount = allCourses.filter(
+      (c: Course) => c.instructorId === user.uniqueId
+    ).length;
+
+    const trackId = user.careerProfile?.trackId || "frontend-engineering";
+    const fullName =
+      `${user.firstName || ""} ${user.lastName || ""}`.trim() ||
+      "Knowledge City Mentor";
+    const specialties = (user.mentorProfile.expertise || "")
+      .split(",")
+      .map((s: string) => s.trim())
+      .filter(Boolean)
+      .slice(0, 5);
+
+    await publishMentorDirectoryProfile({
+      uid: user.uniqueId,
+      name: fullName,
+      initials:
+        user.initials ||
+        `${(user.firstName || "K").charAt(0)}${(user.lastName || "C").charAt(0)}`.toUpperCase(),
+      title: user.careerProfile?.currentRoleTitle || "Verified Industry Mentor",
+      expertise: user.mentorProfile.expertise || "",
+      bio: user.mentorProfile.bio || "",
+      trackId,
+      rateUsd: 25,
+      specialties: specialties.length > 0 ? specialties : [getCareerTrack(trackId).shortName],
+      availableSlots: ["Flexible · Weekdays 6:00 PM", "Flexible · Saturdays 11:00 AM"],
+      coursesCount: mentorCoursesCount,
+      updatedAt: new Date().toISOString(),
+    });
   }
 
   async upgradeToMentor(application: {
-    bio: string;
     expertise: string;
+    bio: string;
     portfolioUrls: string[];
     introVideoName: string;
     introVideoDurationSec: number;
-    introVideoSummary?: string;
     agreedToMentorPolicy: boolean;
   }) {
+    const stateUser = store.getState().user;
+    const { isEligible } = getMentorEligibility(stateUser);
+
+    if (!isEligible) {
+      Toast.show({
+        type: "error",
+        text1: "Eligibility Not Met",
+        text2: "Complete all 4 Mentor criteria before submitting.",
+      });
+      return { success: false };
+    }
+
+    const cleanExpertise = sanitizeText(application.expertise, 200);
+    const cleanBio = sanitizeText(application.bio, 800);
+    const validLinks = (application.portfolioUrls || [])
+      .map((u) => sanitizeUrlValue(u))
+      .filter(Boolean);
+
+    if (!cleanExpertise || cleanBio.length < 20) {
+      Toast.show({
+        type: "error",
+        text1: "Complete Your Teaching Profile",
+        text2: "Provide your primary expertise and a bio (at least 20 characters).",
+      });
+      return { success: false };
+    }
+
+    if (validLinks.length === 0) {
+      Toast.show({
+        type: "error",
+        text1: "Valid Professional Link Required",
+        text2: "Include at least one valid https:// portfolio, GitHub, or LinkedIn URL.",
+      });
+      return { success: false };
+    }
+
+    if (!application.introVideoName) {
+      Toast.show({
+        type: "error",
+        text1: "Intro Video Required",
+        text2: "Record or upload a short intro pitch video (max 3 minutes).",
+      });
+      return { success: false };
+    }
+
+    if (application.introVideoDurationSec > MENTOR_CRITERIA.maxIntroVideoSeconds) {
+      Toast.show({
+        type: "error",
+        text1: "Video Exceeds 3 Minutes",
+        text2: "Please keep your intro video to 3 minutes or less.",
+      });
+      return { success: false };
+    }
+
+    if (!application.agreedToMentorPolicy) {
+      Toast.show({
+        type: "error",
+        text1: "Policy Agreement Required",
+        text2: "Please agree to the Mentors Code of Conduct, Content & IP Policies.",
+      });
+      return { success: false };
+    }
+
+    const now = new Date().toISOString();
+    const mentorProfile: MentorProfile = {
+      expertise: cleanExpertise,
+      bio: cleanBio,
+      portfolioUrl: validLinks[0],
+      portfolioUrls: validLinks,
+      introVideoName: sanitizeText(application.introVideoName, 160),
+      introVideoDurationSec: Math.max(1, Math.round(application.introVideoDurationSec)),
+      agreedToMentorPolicy: true,
+      agreedToMentorPolicyAt: now,
+      agreedPolicyVersion: "2026.1",
+      approvedAt: now,
+    };
+
+    store.dispatch(upgradeToMentorState(mentorProfile));
+    await this.syncLearningProgressToFirestore();
+    await this.syncPublicMentorDirectory(store.getState().user);
+
+    Toast.show({
+      type: "success",
+      text1: "Welcome, Verified Mentor!",
+      text2: "Your Mentor Studio is live and you are listed in the Mentor Directory.",
+    });
+
+    return { success: true, mentorProfile };
+  }
+
+  async updatePrimaryInformation(formData: any) {
+    const uid = this.getVerifiedActiveUid();
+    if (!uid) {
+      Toast.show({
+        type: "error",
+        text1: "Sign In Required",
+        text2: "Please sign in to update your profile.",
+      });
+      return { success: false };
+    }
+
+    const safeUpdates = {
+      gender: sanitizeText(formData.gender, 40),
+      dateOfBirth: sanitizeText(formData.dateOfBirth, 40),
+      country: sanitizeText(formData.country, 80),
+      secondaryEmail: sanitizeText(formData.secondaryEmail, 160),
+      phone: sanitizeText(formData.phone, 40),
+      city: sanitizeText(formData.city, 80),
+      state: sanitizeText(formData.state, 80),
+      ...(formData.firstName ? { firstName: sanitizeText(formData.firstName, 80) } : {}),
+      ...(formData.lastName ? { lastName: sanitizeText(formData.lastName, 80) } : {}),
+      ...(formData.middleName !== undefined
+        ? { middleName: sanitizeText(formData.middleName, 80) }
+        : {}),
+    };
+
+    store.dispatch(setUser(safeUpdates));
+    const synced = await this.syncLearningProgressToFirestore();
+
+    Toast.show({
+      type: synced ? "success" : "info",
+      text1: synced ? "Profile Updated" : "Saved Locally",
+      text2: synced
+        ? "Your personal and contact information has been securely saved."
+        : "Saved locally and will sync automatically when connected.",
+    });
+
+    return { success: true, synced };
+  }
+
+  async handleForgotPassword(email: string) {
+    const cleanEmail = sanitizeText(email, 160).toLowerCase();
+    if (!cleanEmail) {
+      Toast.show({
+        type: "error",
+        text1: "Email Required",
+        text2: "Enter your account email to receive a password reset link.",
+      });
+      return { success: false };
+    }
+
     try {
-      const stateUser = store.getState().user;
-      if (!stateUser?.isLoggedIn) {
-        throw new Error("Please sign in first to become a Mentor.");
-      }
-
-      const { isEligible } = getMentorEligibility(stateUser);
-      if (!isEligible) {
-        throw new Error(
-          "Please complete all 4 Mentor criteria before upgrading your account."
-        );
-      }
-
-      if (application.expertise.trim().length < 2) {
-        throw new Error("Please enter your primary area of expertise.");
-      }
-      if (application.bio.trim().length < 10) {
-        throw new Error(
-          "Please write a short teaching bio (at least 10 characters)."
-        );
-      }
-
-      const cleanedUrls = (application.portfolioUrls || [])
-        .map((u) => u.trim())
-        .filter(Boolean);
-
-      if (cleanedUrls.length === 0) {
-        throw new Error(
-          "At least 1 professional profile, portfolio, or website link is required."
-        );
-      }
-      for (const link of cleanedUrls) {
-        if (!isValidHttpUrl(link)) {
-          throw new Error(
-            `Invalid link "${link}". Include https:// or http://.`
-          );
-        }
-      }
-
-      if (!application.introVideoName?.trim()) {
-        throw new Error(
-          "Record or upload a max 3-minute intro video covering what you'd teach, why it is relevant, and who would benefit."
-        );
-      }
-      if (
-        application.introVideoDurationSec <= 0 ||
-        application.introVideoDurationSec > MENTOR_CRITERIA.maxIntroVideoSeconds
-      ) {
-        throw new Error(
-          "Your Mentor intro video must be 3 minutes (180 seconds) or shorter."
-        );
-      }
-
-      if (!application.agreedToMentorPolicy) {
-        throw new Error(
-          "You must agree to the Mentors Code of Conduct, Content, IP & Platform Policies."
-        );
-      }
-
-      const nowIso = new Date().toISOString();
-      const mentorProfile: MentorProfile = {
-        bio: application.bio.trim(),
-        expertise: application.expertise.trim(),
-        portfolioUrl: cleanedUrls[0],
-        portfolioUrls: cleanedUrls,
-        introVideoName: application.introVideoName.trim(),
-        introVideoDurationSec: Math.round(application.introVideoDurationSec),
-        introVideoSummary: application.introVideoSummary?.trim() || "",
-        agreedToMentorPolicy: true,
-        agreedToMentorPolicyAt: nowIso,
-        agreedPolicyVersion: "2026.1-conduct-content-ip",
-        approvedAt: nowIso,
-      };
-
-      const currentUser = auth.currentUser;
-      if (currentUser) {
-        const userDocRef = doc(db, "droidaccount", currentUser.uid);
-        await setDoc(
-          userDocRef,
-          {
-            user: {
-              primaryInformation: {
-                userType: "mentor",
-                role: "Mentor",
-                mentorProfile,
-              },
-            },
-          },
-          { merge: true }
-        );
-      }
-
-      store.dispatch(upgradeToMentorState(mentorProfile));
-
+      await sendPasswordResetEmail(auth, cleanEmail);
       Toast.show({
         type: "success",
-        text1: "Congratulations, Mentor!",
-        text2: "You can now create and sell courses on Knowledge City.",
+        text1: "Reset Email Sent",
+        text2: "Check your inbox for instructions to reset your password.",
       });
-
       return { success: true };
     } catch (error: any) {
       Toast.show({
         type: "error",
-        text1: "Mentor Upgrade Unavailable",
-        text2: error.message || "Unable to complete mentor upgrade.",
-      });
-      return { success: false, error: error.message };
-    }
-  }
-
-  async updatePrimaryInformation(formData: any) {
-    try {
-      const currentUser = auth.currentUser;
-      const currentState = store.getState().user;
-      if (!currentUser && !currentState.isLoggedIn) {
-        throw new Error("No authenticated user found.");
-      }
-
-      const updatedPrimaryInfo = {
-        ...currentState,
-        ...formData,
-        initials: `${formData.firstName?.[0] || currentState.firstName?.[0] || "U"}${
-          formData.lastName?.[0] || currentState.lastName?.[0] || ""
-        }`.toUpperCase(),
-        updatedAt: new Date().toISOString(),
-      };
-
-      if (currentUser) {
-        const userDocRef = doc(db, "droidaccount", currentUser.uid);
-        await setDoc(
-          userDocRef,
-          {
-            user: {
-              primaryInformation: updatedPrimaryInfo,
-            },
-          },
-          { merge: true }
-        );
-      }
-
-      store.dispatch(setUser(updatedPrimaryInfo));
-
-      Toast.show({
-        type: "success",
-        text1: "Profile Updated",
-        text2: "Your personal details have been saved.",
-      });
-
-      return { success: true, data: updatedPrimaryInfo };
-    } catch (error: any) {
-      console.error("Error updating profile:", error);
-      Toast.show({
-        type: "error",
-        text1: "Update Failed",
-        text2: error.message || "Unable to update profile information.",
-      });
-      return { success: false, error: error.message };
-    }
-  }
-
-  async handleForgotPassword(email: string) {
-    try {
-      const cleanEmail = email.trim().toLowerCase();
-      if (!cleanEmail) {
-        Toast.show({
-          type: "error",
-          text1: "Missing Email",
-          text2: "Please enter your email address.",
-        });
-        return false;
-      }
-
-      await sendPasswordResetEmail(auth, cleanEmail);
-
-      Toast.show({
-        type: "success",
-        text1: "Password Reset Sent",
-        text2: "Check your email inbox (and spam folder) for the reset link.",
-      });
-
-      return true;
-    } catch (error: any) {
-      console.error("Forgot Password Error:", error);
-      let message = "Something went wrong.";
-      if (error.code === "auth/user-not-found") {
-        message = "No account found with this email.";
-      } else if (error.code === "auth/invalid-email") {
-        message = "Email format is invalid.";
-      }
-
-      Toast.show({
-        type: "error",
         text1: "Reset Failed",
-        text2: message,
+        text2: error?.message || "Could not send password reset email.",
       });
-
-      return false;
+      return { success: false };
     }
   }
 
   async updateUserForms(userFormObject: any) {
+    const uid = this.getVerifiedActiveUid();
+    if (!uid) return { success: false };
     try {
-      const currentUser = auth.currentUser;
-      if (!currentUser) {
-        throw new Error("No authenticated user found.");
-      }
-
-      const userDocRef = doc(db, "droidaccount", currentUser.uid);
-      const userSnapshot = await getDoc(userDocRef);
-
-      if (!userSnapshot.exists()) {
-        throw new Error("User profile not found in the database.");
-      }
-
-      const existingData = userSnapshot.data();
-      const existingForms = existingData?.user?.onboard?.userforms || [];
-
-      const newFormEntry = {
+      const safe = {
         ...userFormObject,
-        createdAt: new Date().toISOString(),
+        onboard: {
+          userForms: true,
+        },
       };
-
-      const updatedForms = [...existingForms, newFormEntry];
-
-      await updateDoc(userDocRef, {
-        "user.onboard.userForms": updatedForms,
-      });
-
-      Toast.show({
-        type: "success",
-        text1: "Form Saved",
-        text2: "Your form has been successfully submitted.",
-      });
-
-      return { success: true, data: updatedForms };
-    } catch (error: any) {
-      console.error("Error updating user forms:", error);
-      Toast.show({
-        type: "error",
-        text1: "Save Failed",
-        text2: error.message || "Unable to save your form.",
-      });
-      return { success: false, error: error.message };
+      store.dispatch(setUser(safe));
+      const synced = await this.syncLearningProgressToFirestore();
+      return { success: synced };
+    } catch (error) {
+      console.error("updateUserForms failed:", error);
+      return { success: false };
     }
   }
 
   async pullCoursesFromFirebase() {
-    if (typeof navigator !== "undefined" && navigator.onLine === false) {
-      return [];
-    }
-
     try {
-      const publicDocRef = doc(db, "courses", "public");
-      const docSnap = await getDoc(publicDocRef);
-
-      if (!docSnap.exists()) {
-        return [];
+      const remoteCourses = await fetchPublishedCoursesFromFirestore();
+      if (remoteCourses.length > 0) {
+        store.dispatch(setCourses(remoteCourses));
       }
-
-      const data = docSnap.data();
-      const allCourses = data?.all?.courses ?? [];
-      if (Array.isArray(allCourses) && allCourses.length > 0) {
-        store.dispatch(addCourse(allCourses));
-      }
-      return allCourses;
+      return remoteCourses;
     } catch (error) {
-      console.warn("Could not pull remote courses:", error);
+      console.error("Failed to pull courses:", error);
       return [];
     }
   }
 
   async pushCourseToFirebase(newCourse: Course) {
-    try {
-      const stateUser = store.getState().user;
-      if (!stateUser?.isLoggedIn || stateUser.userType !== "mentor") {
-        Toast.show({
-          type: "error",
-          text1: "Mentors Only",
-          text2: "Only verified Mentors can create and sell courses.",
-        });
-        return false;
-      }
-
-      if (!newCourse || typeof newCourse !== "object") {
-        throw new Error("Valid course object is required");
-      }
-
-      const enrichedCourse: Course = {
-        ...newCourse,
-        instructorId: stateUser.uniqueId || auth.currentUser?.uid || "mentor",
-        instructorName:
-          `${stateUser.firstName} ${stateUser.lastName}`.trim() || "Mentor",
-        salesCount: newCourse.salesCount || 0,
-        createdAt: newCourse.createdAt || new Date().toISOString(),
-      };
-
-      // Update Redux + local storage immediately
-      store.dispatch(addCourse([enrichedCourse]));
-
-      // Persist to Firestore if reachable
-      try {
-        const publicDocRef = doc(db, "courses", "public");
-        await setDoc(
-          publicDocRef,
-          {
-            all: {
-              courses: arrayUnion(enrichedCourse),
-            },
-          },
-          { merge: true }
-        );
-      } catch (remoteErr) {
-        console.warn("Saved course locally; remote sync skipped:", remoteErr);
-      }
-
-      return true;
-    } catch (error) {
-      console.error("Error pushing course to Firebase:", error);
-      return false;
+    const uid = this.getVerifiedActiveUid();
+    const user = store.getState().user;
+    if (!uid || user?.userType !== "mentor") {
+      Toast.show({
+        type: "error",
+        text1: "Mentor Access Required",
+        text2: "Only Verified Mentors can publish courses.",
+      });
+      return { success: false };
     }
+
+    const instructorName =
+      `${user.firstName || ""} ${user.lastName || ""}`.trim() || "Mentor";
+
+    const courseWithMeta: Course = {
+      ...newCourse,
+      instructorId: uid,
+      instructorName,
+      salesCount: newCourse.salesCount || 0,
+      createdAt: newCourse.createdAt || new Date().toISOString(),
+    };
+
+    store.dispatch(addCourse([courseWithMeta]));
+    const saved = await saveCourseToFirestore(courseWithMeta, uid);
+
+    // Refresh mentor course count in public directory
+    await this.syncPublicMentorDirectory(user);
+
+    Toast.show({
+      type: saved ? "success" : "info",
+      text1: saved ? "Course Published!" : "Course Saved Locally",
+      text2: saved
+        ? `"${courseWithMeta.title}" is now live in the Knowledge City catalog.`
+        : "Published locally; cloud sync will retry when online.",
+    });
+
+    return { success: true, synced: saved, course: courseWithMeta };
   }
 
   async purchaseCourse(course: Course) {
-    try {
-      const stateUser = store.getState().user;
-      if (!stateUser?.isLoggedIn) {
-        Toast.show({
-          type: "error",
-          text1: "Sign In Required",
-          text2: "Please sign in to enroll in or purchase this course.",
-        });
-        return false;
-      }
-
-      store.dispatch(purchaseCourseSuccess(course.id));
-      store.dispatch(incrementCourseSales(course.id));
-      await this.syncLearningProgressToFirestore();
-
-      Toast.show({
-        type: "success",
-        text1: "Course Unlocked!",
-        text2: `You are now enrolled in "${course.title}".`,
-      });
-      return true;
-    } catch (error: any) {
+    const uid = this.getVerifiedActiveUid();
+    if (!uid) {
       Toast.show({
         type: "error",
-        text1: "Purchase Failed",
-        text2: error.message || "Unable to complete enrollment.",
+        text1: "Sign In Required",
+        text2: "Please sign in to enroll in this course.",
       });
-      return false;
+      return { success: false };
     }
+
+    store.dispatch(purchaseCourseSuccess(course.id));
+    store.dispatch(incrementCourseSales(course.id));
+    await this.syncLearningProgressToFirestore();
+
+    // Update course sales count in Firestore if it is a Mentor-published course
+    if (course.instructorId) {
+      try {
+        const ref = doc(db, "courses", course.id);
+        const snap = await getDoc(ref);
+        if (snap.exists()) {
+          const currentSales = Number(snap.data()?.salesCount) || 0;
+          await updateDoc(ref, {
+            salesCount: currentSales + 1,
+            updatedAt: new Date().toISOString(),
+          });
+        }
+      } catch {
+        // Non-blocking remote counter update
+      }
+    }
+
+    Toast.show({
+      type: "success",
+      text1: "Enrollment Confirmed",
+      text2: `You now have full access to "${course.title}".`,
+    });
+
+    return { success: true };
   }
 }
 

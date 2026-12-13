@@ -51,17 +51,19 @@ export const DigitalCertificatesVault: React.FC = () => {
     const list: DigitalCertificateRecord[] = [];
     const uid = user.uniqueId || "member";
 
-    // Starter Pathway Credential (always claimable once on a career pathway)
-    list.push({
-      id: `cert-pathway-charter-${pathway.track.id}`,
-      verificationCode: buildVerificationId(`${uid}-charter-${pathway.track.id}`),
-      title: `${pathway.track.name} Pathway Charter`,
-      category: "District",
-      trackName: pathway.track.name,
-      recipientName,
-      issuedAt: new Date().toISOString(),
-      scoreLabel: `${pathway.readinessPct}% Readiness`,
-    });
+    // Pathway Readiness Credential (earned once the member reaches >= 25% pathway readiness)
+    if (pathway.readinessPct >= 25) {
+      list.push({
+        id: `cert-pathway-charter-${pathway.track.id}`,
+        verificationCode: buildVerificationId(`${uid}-charter-${pathway.track.id}`),
+        title: `${pathway.track.name} Pathway Milestone`,
+        category: "District",
+        trackName: pathway.track.name,
+        recipientName,
+        issuedAt: new Date().toISOString(),
+        scoreLabel: `${pathway.readinessPct}% Readiness`,
+      });
+    }
 
     (user.completedCourses || []).forEach((cid) => {
       const course = courses.find((c) => c.id === cid);

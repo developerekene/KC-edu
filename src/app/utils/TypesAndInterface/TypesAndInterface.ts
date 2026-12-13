@@ -49,8 +49,12 @@ export type CareerLevel =
 
 export type CareerTrackId =
     | "frontend-engineering"
+    | "backend-engineering"
     | "fullstack-engineering"
     | "product-design"
+    | "data-analytics"
+    | "cloud-devops"
+    | "cybersecurity"
     | "critical-thinking-leadership";
 
 export type CareerStageId = "year-1" | "year-2" | "year-3";
@@ -75,9 +79,44 @@ export type CareerProfile = {
     targetRoleTitle: string;
     targetLevel: CareerLevel;
     targetYears: 1 | 2 | 3;
+    weeklyStudyGoalHours?: number;
+    careerGoalConfigured?: boolean;
     positioningStatement?: string;
     completedPathwayMilestones: string[];
     updatedAt?: string;
+};
+
+export type PublicMentorDirectoryRecord = {
+    uid: string;
+    name: string;
+    initials: string;
+    title: string;
+    expertise: string;
+    bio: string;
+    trackId: CareerTrackId;
+    rateUsd: number;
+    specialties: string[];
+    availableSlots: string[];
+    coursesCount: number;
+    updatedAt: string;
+};
+
+export type LiveCohortPostRecord = {
+    id: string;
+    uid: string;
+    author: string;
+    role: string;
+    message: string;
+    createdAt: string;
+};
+
+export type LiveCohortMemberRecord = {
+    uid: string;
+    name: string;
+    role: string;
+    completedSprints: number;
+    xp: number;
+    updatedAt: string;
 };
 
 export type OfficeHourBooking = {
@@ -254,6 +293,8 @@ export type UserType = {
     completedChallenges?: string[];
     purchasedCourses?: string[];
     enrolledCourses?: string[];
+    activityDates?: string[];
+    lastSyncedAt?: string;
     kycVerified?: boolean;
     kycVerification?: KycVerificationRecord | null;
     expertiseEvidence?: ExpertiseEvidenceRecord | null;

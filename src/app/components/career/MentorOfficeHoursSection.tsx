@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Modal,
   ScrollView,
@@ -9,59 +9,91 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import Toast from "react-native-toast-message";
-import { useAppDispatch, useAppSelector } from "../../redux/hooks";
-import { addOfficeHourBooking } from "../../redux/slice/user";
+import { useAppSelector } from "../../redux/hooks";
 import { authService } from "../../redux/configration/auth.service";
-import { triggerAppAndPushNotification } from "../../utils/notificationService";
-import {
-  MENTOR_DIRECTORY,
-  MentorDirectoryItem,
-} from "../../utils/Constants/careerSuiteData";
 import { CAREER_TRACKS } from "../../utils/Constants/careerPathways";
 import {
   CareerTrackId,
   OfficeHourBooking,
+  PublicMentorDirectoryRecord,
 } from "../../utils/TypesAndInterface/TypesAndInterface";
+import { fetchVerifiedMentorsFromFirestore } from "../../services/firebaseRepository";
 
 export const MentorOfficeHoursSection: React.FC = () => {
-  const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.user);
   const bookings = user.officeHourBookings || [];
+  const userTrackId = user.careerProfile?.trackId || "frontend-engineering";
 
+  const [mentors, setMentors] = useState<PublicMentorDirectoryRecord[]>([]);
+  const [loading, setLoading] = useState(true);
   const [trackFilter, setTrackFilter] = useState<"all" | CareerTrackId>("all");
   const [selectedMentor, setSelectedMentor] =
-    useState<MentorDirectoryItem | null>(null);
+    useState<PublicMentorDirectoryRecord | null>(null);
   const [selectedTopic, setSelectedTopic] = useState("");
   const [selectedSlotIdx, setSelectedSlotIdx] = useState(0);
   const [notes, setNotes] = useState("");
+  const [bookingBusy, setBookingBusy] = useState(false);
+
+  const loadMentors = async () => {
+    if (!user?.isLoggedIn) {
+      setMentors([]);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    try {
+      const records = await fetchVerifiedMentorsFromFirestore();
+      setMentors(records);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadMentors();
+  }, [user?.isLoggedIn]);
 
   const filteredMentors = useMemo(() => {
-    if (trackFilter === "all") return MENTOR_DIRECTORY;
-    return MENTOR_DIRECTORY.filter((m) => m.trackId === trackFilter);
-  }, [trackFilter]);
+    const base =
+      trackFilter === "all"
+        ? mentors
+        : mentors.filter((m) => m.trackId === trackFilter);
 
-  const openBookingModal = (mentor: MentorDirectoryItem) => {
+    // Prioritize mentors in the user's chosen career track
+    return [...base].sort((a, b) => {
+      const aMatch = a.trackId === userTrackId ? 0 : 1;
+      const bMatch = b.trackId === userTrackId ? 0 : 1;
+      return aMatch - bMatch;
+    });
+  }, [mentors, trackFilter, userTrackId]);
+
+  const openBookingModal = (mentor: PublicMentorDirectoryRecord) => {
     setSelectedMentor(mentor);
-    setSelectedTopic(mentor.specialties[0] || "Career Strategy & Portfolio Review");
+    setSelectedTopic(
+      mentor.specialties[0] || "Career Strategy & Portfolio Review"
+    );
     setSelectedSlotIdx(0);
     setNotes("");
   };
 
-  const confirmBooking = () => {
-    if (!selectedMentor) return;
-    const slot = selectedMentor.availableSlots[selectedSlotIdx];
-    if (!slot) return;
+  const confirmBooking = async () => {
+    if (!selectedMentor || bookingBusy) return;
+    const rawSlot =
+      selectedMentor.availableSlots[selectedSlotIdx] ||
+      "Flexible · Schedule via Mentor Message";
+    const [datePart, ...timeParts] = rawSlot.split("·");
+    const dateLabel = (datePart || "Upcoming").trim();
+    const timeSlot = timeParts.join("·").trim() || "30-Min Session";
 
     const booking: OfficeHourBooking = {
       id: `oh-${Date.now()}`,
-      mentorId: selectedMentor.id,
+      mentorId: selectedMentor.uid,
       mentorName: selectedMentor.name,
-      mentorTitle: `${selectedMentor.title} · ${selectedMentor.company}`,
-      sessionTopic: selectedTopic,
-      dateLabel: slot.dateLabel,
-      timeSlot: slot.timeSlot,
-      priceUsd: selectedMentor.rateUsd,
+      mentorTitle: selectedMentor.title,
+      sessionTopic: selectedTopic || "Career Strategy & Portfolio Review",
+      dateLabel,
+      timeSlot,
+      priceUsd: selectedMentor.rateUsd || 0,
       notes:
         notes.trim() ||
         "Review my career pathway progress and portfolio positioning.",
@@ -69,17 +101,13 @@ export const MentorOfficeHoursSection: React.FC = () => {
       bookedAt: new Date().toISOString(),
     };
 
-    dispatch(addOfficeHourBooking(booking));
-    setSelectedMentor(null);
+    setBookingBusy(true);
+    const res = await authService.bookMentorOfficeHours(booking);
+    setBookingBusy(false);
 
-    triggerAppAndPushNotification({
-      title: "Mentor Office Hours Booked!",
-      message: `${booking.mentorName} · ${booking.dateLabel} at ${booking.timeSlot} (${booking.sessionTopic})`,
-      category: "mentor",
-      type: "success",
-      actionRoute: "CareerHubScreen",
-      actionParams: { initialTab: "community" },
-    });
+    if (res.success) {
+      setSelectedMentor(null);
+    }
   };
 
   return (
@@ -90,7 +118,7 @@ export const MentorOfficeHoursSection: React.FC = () => {
         </View>
         <View style={{ flex: 1 }}>
           <Text style={styles.eyebrow}>1-ON-1 MENTORSHIP & REVIEWS</Text>
-          <Text style={styles.title}>Mentor Office Hours</Text>
+          <Text style={styles.title}>Verified Mentor Office Hours</Text>
         </View>
         {bookings.length > 0 && (
           <View style={styles.countBadge}>
@@ -100,8 +128,8 @@ export const MentorOfficeHoursSection: React.FC = () => {
       </View>
 
       <Text style={styles.subtitle}>
-        Book focused 30-minute portfolio audits, architecture code reviews, and
-        promotion strategy coaching with verified Knowledge City Mentors.
+        Book focused 30-minute portfolio audits, code reviews, and promotion
+        strategy coaching with live, KYC-verified Knowledge City Mentors.
       </Text>
 
       {/* Track Filters */}
@@ -124,7 +152,7 @@ export const MentorOfficeHoursSection: React.FC = () => {
               trackFilter === "all" && styles.filterChipTextActive,
             ]}
           >
-            All Mentors
+            All Verified ({mentors.length})
           </Text>
         </TouchableOpacity>
         {CAREER_TRACKS.map((t) => {
@@ -148,70 +176,92 @@ export const MentorOfficeHoursSection: React.FC = () => {
         })}
       </ScrollView>
 
-      {/* Mentor Cards */}
-      <View style={styles.mentorList}>
-        {filteredMentors.map((mentor) => (
-          <View key={mentor.id} style={styles.mentorCard}>
-            <View style={styles.mentorTop}>
-              <View style={styles.avatar}>
-                <Text style={styles.avatarText}>{mentor.initials}</Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <View style={styles.nameRow}>
-                  <Text style={styles.mentorName}>{mentor.name}</Text>
-                  <Ionicons
-                    name="checkmark-circle"
-                    size={14}
-                    color="#2563EB"
-                  />
+      {/* Live Mentor Cards or Honest Empty State */}
+      {loading ? (
+        <View style={styles.emptyBox}>
+          <Text style={styles.emptySub}>
+            Loading verified mentors from Knowledge City...
+          </Text>
+        </View>
+      ) : filteredMentors.length === 0 ? (
+        <View style={styles.emptyBox}>
+          <Ionicons name="people-outline" size={26} color="#2563EB" />
+          <Text style={styles.emptyTitle}>
+            No verified mentors listed for this filter yet
+          </Text>
+          <Text style={styles.emptySub}>
+            Knowledge City only lists real, KYC-verified Mentors. Complete your
+            Mentor qualification criteria in Mentor Studio to appear in this
+            directory and coach members in your field.
+          </Text>
+          <TouchableOpacity style={styles.refreshBtn} onPress={loadMentors}>
+            <Ionicons name="refresh-outline" size={14} color="#2563EB" />
+            <Text style={styles.refreshBtnText}>Refresh Directory</Text>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <View style={styles.mentorList}>
+          {filteredMentors.map((mentor) => (
+            <View key={mentor.uid} style={styles.mentorCard}>
+              <View style={styles.mentorTop}>
+                <View style={styles.avatar}>
+                  <Text style={styles.avatarText}>{mentor.initials}</Text>
                 </View>
-                <Text style={styles.mentorTitle}>
-                  {mentor.title} · {mentor.company}
-                </Text>
-                <View style={styles.metaRow}>
-                  <Ionicons name="star" size={12} color="#F59E0B" />
+                <View style={{ flex: 1 }}>
+                  <View style={styles.nameRow}>
+                    <Text style={styles.mentorName}>{mentor.name}</Text>
+                    <Ionicons
+                      name="checkmark-circle"
+                      size={14}
+                      color="#2563EB"
+                    />
+                  </View>
+                  <Text style={styles.mentorTitle}>{mentor.title}</Text>
                   <Text style={styles.metaText}>
-                    {mentor.rating.toFixed(1)} ({mentor.sessionsCompleted}{" "}
-                    sessions)
+                    {mentor.coursesCount} published course
+                    {mentor.coursesCount === 1 ? "" : "s"}
                   </Text>
                 </View>
-              </View>
-              <View style={styles.priceBox}>
-                <Text style={styles.priceVal}>${mentor.rateUsd}</Text>
-                <Text style={styles.priceSub}>/ 30m</Text>
-              </View>
-            </View>
-
-            <Text style={styles.mentorBio}>{mentor.bio}</Text>
-
-            <View style={styles.specWrap}>
-              {mentor.specialties.map((sp) => (
-                <View key={sp} style={styles.specTag}>
-                  <Text style={styles.specTagText}>{sp}</Text>
+                <View style={styles.priceBox}>
+                  <Text style={styles.priceVal}>
+                    {mentor.rateUsd > 0 ? `$${mentor.rateUsd}` : "Free"}
+                  </Text>
+                  <Text style={styles.priceSub}>/ 30m</Text>
                 </View>
-              ))}
-            </View>
+              </View>
 
-            <View style={styles.slotPreviewRow}>
-              <Ionicons name="time-outline" size={14} color="#64748B" />
-              <Text style={styles.slotPreviewText}>
-                Next slots:{" "}
-                {mentor.availableSlots
-                  .map((s) => `${s.dateLabel} ${s.timeSlot}`)
-                  .join(" · ")}
-              </Text>
-            </View>
+              {mentor.bio ? (
+                <Text style={styles.mentorBio}>{mentor.bio}</Text>
+              ) : null}
 
-            <TouchableOpacity
-              style={styles.bookBtn}
-              onPress={() => openBookingModal(mentor)}
-            >
-              <Ionicons name="calendar-outline" size={15} color="#FFFFFF" />
-              <Text style={styles.bookBtnText}>Book 30-Min Session</Text>
-            </TouchableOpacity>
-          </View>
-        ))}
-      </View>
+              {mentor.specialties.length > 0 && (
+                <View style={styles.specWrap}>
+                  {mentor.specialties.map((sp) => (
+                    <View key={sp} style={styles.specTag}>
+                      <Text style={styles.specTagText}>{sp}</Text>
+                    </View>
+                  ))}
+                </View>
+              )}
+
+              <View style={styles.slotPreviewRow}>
+                <Ionicons name="time-outline" size={14} color="#64748B" />
+                <Text style={styles.slotPreviewText}>
+                  Availability: {mentor.availableSlots.join(" · ")}
+                </Text>
+              </View>
+
+              <TouchableOpacity
+                style={styles.bookBtn}
+                onPress={() => openBookingModal(mentor)}
+              >
+                <Ionicons name="calendar-outline" size={15} color="#FFFFFF" />
+                <Text style={styles.bookBtnText}>Book 30-Min Session</Text>
+              </TouchableOpacity>
+            </View>
+          ))}
+        </View>
+      )}
 
       {/* Upcoming Bookings */}
       {bookings.length > 0 && (
@@ -224,7 +274,7 @@ export const MentorOfficeHoursSection: React.FC = () => {
               <View style={styles.bookingDot} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.bookingMentor}>
-                  {b.mentorName} · {b.dateLabel} at {b.timeSlot}
+                  {b.mentorName} · {b.dateLabel} ({b.timeSlot})
                 </Text>
                 <Text style={styles.bookingTopic}>{b.sessionTopic}</Text>
                 <Text style={styles.bookingNotes} numberOfLines={2}>
@@ -254,7 +304,10 @@ export const MentorOfficeHoursSection: React.FC = () => {
                   Book with {selectedMentor?.name}
                 </Text>
                 <Text style={styles.modalSub}>
-                  {selectedMentor?.title} · ${selectedMentor?.rateUsd} / 30 min
+                  {selectedMentor?.title} ·{" "}
+                  {selectedMentor && selectedMentor.rateUsd > 0
+                    ? `$${selectedMentor.rateUsd} / 30 min`
+                    : "Community Session"}
                 </Text>
               </View>
               <TouchableOpacity onPress={() => setSelectedMentor(null)}>
@@ -265,7 +318,15 @@ export const MentorOfficeHoursSection: React.FC = () => {
             <ScrollView showsVerticalScrollIndicator={false}>
               <Text style={styles.fieldLabel}>1. Select Session Focus</Text>
               <View style={styles.choiceList}>
-                {selectedMentor?.specialties.map((topic) => {
+                {(selectedMentor?.specialties &&
+                selectedMentor.specialties.length > 0
+                  ? selectedMentor.specialties
+                  : [
+                      "Career Strategy & Portfolio Review",
+                      "Code & Architecture Feedback",
+                      "3-Year Promotion Positioning",
+                    ]
+                ).map((topic) => {
                   const active = selectedTopic === topic;
                   return (
                     <TouchableOpacity
@@ -295,30 +356,22 @@ export const MentorOfficeHoursSection: React.FC = () => {
               </View>
 
               <Text style={styles.fieldLabel}>2. Choose Time Slot</Text>
-              <View style={styles.slotsRow}>
-                {selectedMentor?.availableSlots.map((slot, idx) => {
+              <View style={styles.slotsCol}>
+                {(selectedMentor?.availableSlots || []).map((slot, idx) => {
                   const active = selectedSlotIdx === idx;
                   return (
                     <TouchableOpacity
-                      key={`${slot.dateLabel}-${slot.timeSlot}`}
+                      key={`${slot}-${idx}`}
                       style={[styles.slotBtn, active && styles.slotBtnActive]}
                       onPress={() => setSelectedSlotIdx(idx)}
                     >
-                      <Text
-                        style={[
-                          styles.slotDay,
-                          active && { color: "#DBEAFE" },
-                        ]}
-                      >
-                        {slot.dateLabel}
-                      </Text>
                       <Text
                         style={[
                           styles.slotTime,
                           active && { color: "#FFFFFF" },
                         ]}
                       >
-                        {slot.timeSlot}
+                        {slot}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -338,12 +391,21 @@ export const MentorOfficeHoursSection: React.FC = () => {
               />
 
               <TouchableOpacity
-                style={[styles.bookBtn, { marginTop: 14, paddingVertical: 13 }]}
+                style={[
+                  styles.bookBtn,
+                  { marginTop: 14, paddingVertical: 13 },
+                  bookingBusy && { opacity: 0.6 },
+                ]}
+                disabled={bookingBusy}
                 onPress={confirmBooking}
               >
                 <Ionicons name="checkmark-circle" size={16} color="#FFFFFF" />
                 <Text style={styles.bookBtnText}>
-                  Confirm Booking (${selectedMentor?.rateUsd})
+                  {bookingBusy
+                    ? "Saving Booking..."
+                    : selectedMentor && selectedMentor.rateUsd > 0
+                    ? `Confirm Booking ($${selectedMentor.rateUsd})`
+                    : "Confirm Free Session"}
                 </Text>
               </TouchableOpacity>
             </ScrollView>
@@ -426,6 +488,43 @@ const styles = StyleSheet.create({
   filterChipTextActive: {
     color: "#FFFFFF",
   },
+  emptyBox: {
+    backgroundColor: "#F8FAFC",
+    borderRadius: 14,
+    padding: 18,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    alignItems: "center",
+    gap: 6,
+  },
+  emptyTitle: {
+    fontSize: 14,
+    fontWeight: "800",
+    color: "#0F172A",
+    textAlign: "center",
+    marginTop: 4,
+  },
+  emptySub: {
+    fontSize: 12.5,
+    color: "#64748B",
+    lineHeight: 18,
+    textAlign: "center",
+  },
+  refreshBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    marginTop: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 9,
+    backgroundColor: "#EFF6FF",
+  },
+  refreshBtnText: {
+    fontSize: 12,
+    fontWeight: "800",
+    color: "#2563EB",
+  },
   mentorList: {
     gap: 12,
   },
@@ -470,16 +569,11 @@ const styles = StyleSheet.create({
     color: "#475569",
     marginTop: 1,
   },
-  metaRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    marginTop: 3,
-  },
   metaText: {
     fontSize: 11.5,
     fontWeight: "600",
     color: "#334155",
+    marginTop: 2,
   },
   priceBox: {
     alignItems: "flex-end",
@@ -659,33 +753,25 @@ const styles = StyleSheet.create({
     color: "#1E3A8A",
     fontWeight: "700",
   },
-  slotsRow: {
-    flexDirection: "row",
+  slotsCol: {
     gap: 8,
   },
   slotBtn: {
-    flex: 1,
     backgroundColor: "#F8FAFC",
     borderWidth: 1,
     borderColor: "#CBD5E1",
     borderRadius: 10,
     paddingVertical: 10,
-    alignItems: "center",
+    paddingHorizontal: 12,
   },
   slotBtnActive: {
     backgroundColor: "#2563EB",
     borderColor: "#2563EB",
   },
-  slotDay: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: "#64748B",
-  },
   slotTime: {
     fontSize: 12.5,
     fontWeight: "800",
     color: "#0F172A",
-    marginTop: 2,
   },
   notesInput: {
     backgroundColor: "#F8FAFC",

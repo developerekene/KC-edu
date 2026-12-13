@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   StyleSheet,
   Text,
@@ -11,10 +11,8 @@ import Toast from "react-native-toast-message";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";
 import { addJobGapAnalysisState } from "../../redux/slice/user";
 import { authService } from "../../redux/configration/auth.service";
-import {
-  SAMPLE_JOB_DESCRIPTIONS,
-  SKILL_TAXONOMY,
-} from "../../utils/Constants/careerSuiteData";
+import { SKILL_TAXONOMY } from "../../utils/Constants/careerSuiteData";
+import { getCareerTrack } from "../../utils/Constants/careerPathways";
 import {
   Course,
   JobGapAnalysisRecord,
@@ -30,9 +28,10 @@ export const JobGapMatcherPanel: React.FC<JobGapMatcherPanelProps> = ({
   const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.user);
   const courses = useAppSelector((state) => state.courses);
+  const userTrack = getCareerTrack(user.careerProfile?.trackId);
 
   const [targetTitle, setTargetTitle] = useState(
-    user.careerProfile?.targetRoleTitle || "Intermediate Frontend Engineer"
+    user.careerProfile?.targetRoleTitle || userTrack.defaultTargetRole
   );
   const [companyName, setCompanyName] = useState("");
   const [jdText, setJdText] = useState("");
@@ -40,7 +39,13 @@ export const JobGapMatcherPanel: React.FC<JobGapMatcherPanelProps> = ({
     (user.jobGapAnalyses && user.jobGapAnalyses[0]) || null
   );
 
-  // Build holistic evidence corpus of what the member already has
+  useEffect(() => {
+    setTargetTitle(
+      user.careerProfile?.targetRoleTitle || userTrack.defaultTargetRole
+    );
+  }, [user.careerProfile?.targetRoleTitle, userTrack.defaultTargetRole]);
+
+  // Build holistic evidence corpus strictly from the member's real profile & completed coursework
   const memberEvidenceCorpus = useMemo(() => {
     const parts: string[] = [];
     (user.skills || []).forEach((s) => parts.push(s));
@@ -67,10 +72,18 @@ export const JobGapMatcherPanel: React.FC<JobGapMatcherPanelProps> = ({
     return parts.join(" ").toLowerCase();
   }, [user, courses]);
 
-  const applySampleJd = (sample: (typeof SAMPLE_JOB_DESCRIPTIONS)[number]) => {
-    setTargetTitle(sample.title);
-    setCompanyName(sample.company);
-    setJdText(sample.text);
+  const loadMyCareerTrackBenchmark = () => {
+    const allStageSkills = userTrack.stages.flatMap((s) => s.targetSkills);
+    const benchmarkText = `Target Role: ${
+      user.careerProfile?.targetRoleTitle || userTrack.defaultTargetRole
+    } (${userTrack.name}). Required competencies across Year 1-3: ${allStageSkills.join(
+      ", "
+    )}.`;
+    setTargetTitle(
+      user.careerProfile?.targetRoleTitle || userTrack.defaultTargetRole
+    );
+    setCompanyName("");
+    setJdText(benchmarkText);
   };
 
   const runGapAnalysis = () => {
@@ -79,14 +92,15 @@ export const JobGapMatcherPanel: React.FC<JobGapMatcherPanelProps> = ({
       Toast.show({
         type: "error",
         text1: "Paste a Job Description",
-        text2: "Enter at least 20 characters or pick a sample role above.",
+        text2:
+          "Paste a real job posting or tap Benchmark My Track to analyze your target skills.",
       });
       return;
     }
 
     const lowerJd = raw.toLowerCase();
     const required = SKILL_TAXONOMY.filter((tax) =>
-      tax.patterns.some((p) => lowerJd.includes(p))
+      tax.keywords.some((kw) => lowerJd.includes(kw))
     );
 
     const effectiveRequired =
@@ -97,13 +111,13 @@ export const JobGapMatcherPanel: React.FC<JobGapMatcherPanelProps> = ({
     const recommendedIds = new Set<string>();
 
     effectiveRequired.forEach((item) => {
-      const hasSkill = item.patterns.some((p) =>
-        memberEvidenceCorpus.includes(p)
+      const hasSkill = item.keywords.some((kw) =>
+        memberEvidenceCorpus.includes(kw)
       );
       if (hasSkill) {
-        matchedSkills.push(item.label);
+        matchedSkills.push(item.skill);
       } else {
-        missingSkills.push(item.label);
+        missingSkills.push(item.skill);
         if (item.courseId) recommendedIds.add(item.courseId);
       }
     });
@@ -119,15 +133,15 @@ export const JobGapMatcherPanel: React.FC<JobGapMatcherPanelProps> = ({
         ? `Lead your resume & recruiter pitch with verified proof in ${matchedSkills
             .slice(0, 3)
             .join(", ")}.`
-        : `Start by completing foundational courses and logging your hands-on skills to anchor your ${roleName} pitch.`,
+        : `Start by completing foundational ${userTrack.shortName} courses and logging your hands-on skills to anchor your ${roleName} pitch.`,
       missingSkills.length > 0
         ? `Close your highest-leverage gap (${missingSkills
             .slice(0, 2)
             .join(" & ")}) by shipping a documented Capstone project.`
-        : `You cover every detected skill in this JD—focus on quantified metrics and system trade-off storytelling in interviews.`,
+        : `You cover every detected skill in this description—focus on quantified metrics and architectural trade-offs in interviews.`,
       workCount === 0
         ? `Add your internship, freelance, or project roles in Profile → Work Experience so recruiters see real execution history.`
-        : `Frame your ${workCount} work experience role(s) using outcome metrics (speed, reliability, users served) aligned to ${roleName}.`,
+        : `Frame your ${workCount} work experience role(s) using measurable outcomes aligned to ${roleName}.`,
     ];
 
     const record: JobGapAnalysisRecord = {
@@ -173,24 +187,19 @@ export const JobGapMatcherPanel: React.FC<JobGapMatcherPanelProps> = ({
       </View>
 
       <Text style={styles.subtitle}>
-        Paste any real job description to compare its requirements against your
-        Knowledge City courses, verified tests, sandbox labs, and work history.
+        Paste any real job description or benchmark directly against your chosen{" "}
+        {userTrack.name} career track to uncover exact skill gaps.
       </Text>
 
-      {/* Sample JD chips */}
-      <Text style={styles.sampleLabel}>Quick-load sample job descriptions:</Text>
-      <View style={styles.sampleRow}>
-        {SAMPLE_JOB_DESCRIPTIONS.map((s) => (
-          <TouchableOpacity
-            key={s.id}
-            style={styles.sampleChip}
-            onPress={() => applySampleJd(s)}
-          >
-            <Ionicons name="sparkles-outline" size={13} color="#0F766E" />
-            <Text style={styles.sampleChipText}>{s.title}</Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+      <TouchableOpacity
+        style={styles.benchmarkBtn}
+        onPress={loadMyCareerTrackBenchmark}
+      >
+        <Ionicons name="compass-outline" size={15} color="#0F766E" />
+        <Text style={styles.benchmarkBtnText}>
+          Benchmark Against My Track ({userTrack.shortName})
+        </Text>
+      </TouchableOpacity>
 
       <View style={styles.twoCol}>
         <View style={{ flex: 1 }}>
@@ -199,7 +208,7 @@ export const JobGapMatcherPanel: React.FC<JobGapMatcherPanelProps> = ({
             style={styles.input}
             value={targetTitle}
             onChangeText={(txt: string) => setTargetTitle(txt)}
-            placeholder="e.g., Intermediate Frontend Engineer"
+            placeholder="e.g., Intermediate Engineer"
             placeholderTextColor="#94A3B8"
           />
         </View>
@@ -209,13 +218,13 @@ export const JobGapMatcherPanel: React.FC<JobGapMatcherPanelProps> = ({
             style={styles.input}
             value={companyName}
             onChangeText={(txt: string) => setCompanyName(txt)}
-            placeholder="e.g., NovaPay"
+            placeholder="e.g., Target Company"
             placeholderTextColor="#94A3B8"
           />
         </View>
       </View>
 
-      <Text style={styles.inputLabel}>Paste Job Description</Text>
+      <Text style={styles.inputLabel}>Paste Real Job Description</Text>
       <TextInput
         style={[styles.input, styles.textArea]}
         multiline
@@ -227,7 +236,9 @@ export const JobGapMatcherPanel: React.FC<JobGapMatcherPanelProps> = ({
 
       <TouchableOpacity style={styles.analyzeBtn} onPress={runGapAnalysis}>
         <Ionicons name="scan-outline" size={17} color="#FFFFFF" />
-        <Text style={styles.analyzeBtnText}>Analyze Skill Match & Positioning</Text>
+        <Text style={styles.analyzeBtnText}>
+          Analyze Skill Match & Positioning
+        </Text>
       </TouchableOpacity>
 
       {/* Latest Analysis Output */}
@@ -237,10 +248,13 @@ export const JobGapMatcherPanel: React.FC<JobGapMatcherPanelProps> = ({
             <View style={{ flex: 1 }}>
               <Text style={styles.matchRole}>
                 {latestResult.targetTitle}
-                {latestResult.companyName ? ` · ${latestResult.companyName}` : ""}
+                {latestResult.companyName
+                  ? ` · ${latestResult.companyName}`
+                  : ""}
               </Text>
               <Text style={styles.matchDate}>
-                Analyzed {new Date(latestResult.analyzedAt).toLocaleDateString()}
+                Analyzed{" "}
+                {new Date(latestResult.analyzedAt).toLocaleDateString()}
               </Text>
             </View>
             <View
@@ -282,7 +296,11 @@ export const JobGapMatcherPanel: React.FC<JobGapMatcherPanelProps> = ({
             {latestResult.matchedSkills.length > 0 ? (
               latestResult.matchedSkills.map((sk) => (
                 <View key={sk} style={styles.matchedChip}>
-                  <Ionicons name="checkmark-circle" size={13} color="#047857" />
+                  <Ionicons
+                    name="checkmark-circle"
+                    size={13}
+                    color="#047857"
+                  />
                   <Text style={styles.matchedChipText}>{sk}</Text>
                 </View>
               ))
@@ -315,7 +333,9 @@ export const JobGapMatcherPanel: React.FC<JobGapMatcherPanelProps> = ({
           {/* Recommended Courses */}
           {recommendedCourses.length > 0 && (
             <View style={{ marginTop: 6, gap: 8 }}>
-              <Text style={styles.groupTitle}>Recommended Courses to Close Gaps</Text>
+              <Text style={styles.groupTitle}>
+                Recommended Courses to Close Gaps
+              </Text>
               {recommendedCourses.map((course) => (
                 <TouchableOpacity
                   key={course.id}
@@ -334,7 +354,11 @@ export const JobGapMatcherPanel: React.FC<JobGapMatcherPanelProps> = ({
                       {course.level} · {course.estimatedTime}
                     </Text>
                   </View>
-                  <Ionicons name="chevron-forward" size={16} color="#64748B" />
+                  <Ionicons
+                    name="chevron-forward"
+                    size={16}
+                    color="#64748B"
+                  />
                 </TouchableOpacity>
               ))}
             </View>
@@ -342,7 +366,9 @@ export const JobGapMatcherPanel: React.FC<JobGapMatcherPanelProps> = ({
 
           {/* Positioning Tips */}
           <View style={styles.tipsBox}>
-            <Text style={styles.tipsHeading}>Strategic Positioning Talking Points</Text>
+            <Text style={styles.tipsHeading}>
+              Strategic Positioning Talking Points
+            </Text>
             {latestResult.positioningTips.map((tip, idx) => (
               <Text key={`tip-${idx}`} style={styles.tipItem}>
                 {idx + 1}. {tip}
@@ -396,32 +422,22 @@ const styles = StyleSheet.create({
     color: "#475569",
     marginBottom: 12,
   },
-  sampleLabel: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: "#64748B",
-    marginBottom: 6,
-  },
-  sampleRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    marginBottom: 12,
-  },
-  sampleChip: {
+  benchmarkBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 5,
+    justifyContent: "center",
+    gap: 7,
     backgroundColor: "#F0FDFA",
     borderWidth: 1,
     borderColor: "#99F6E4",
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 9,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 10,
+    marginBottom: 12,
   },
-  sampleChipText: {
-    fontSize: 11,
-    fontWeight: "700",
+  benchmarkBtnText: {
+    fontSize: 12.5,
+    fontWeight: "800",
     color: "#0F766E",
   },
   twoCol: {

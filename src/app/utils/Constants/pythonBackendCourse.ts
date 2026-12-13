@@ -8,7 +8,7 @@ const pythonBackendCourse = {
     "Backend engineering powers authentication, business rules, payments, and data storage behind every digital product. In this course, you will progress from clean Python fundamentals and modular architecture to building secure RESTful APIs, relational data models, and production-ready backend services.",
   level: "Beginner to Intermediate",
   title: "Python & Backend",
-  careerTrack: "fullstack-engineering" as const,
+  careerTrack: "backend-engineering" as const,
   targetCareerStage: "year-1" as const,
   skillsTaught: [
     "Python 3",

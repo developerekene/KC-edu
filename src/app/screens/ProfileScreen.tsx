@@ -18,9 +18,7 @@ import {
 } from "../redux/configration/auth.service";
 import {
   addSkill,
-  removeSkill,
   addCertification,
-  removeCertification,
 } from "../redux/slice/user";
 import appLogo from "../utils/Constants/appLogo";
 import {
@@ -81,8 +79,14 @@ const ProfileScreen: React.FC<any> = ({ navigation }) => {
   const [goalYears, setGoalYears] = useState<1 | 2 | 3>(
     pathway.profile.targetYears
   );
+  const [goalWeeklyHours, setGoalWeeklyHours] = useState<number>(
+    pathway.profile.weeklyStudyGoalHours || 6
+  );
   const [goalStatement, setGoalStatement] = useState(
     pathway.profile.positioningStatement || ""
+  );
+  const [switchingTrack, setSwitchingTrack] = useState<CareerTrackId | null>(
+    null
   );
 
   // Work Experience Modal State
@@ -127,8 +131,30 @@ const ProfileScreen: React.FC<any> = ({ navigation }) => {
     setGoalTargetRole(pathway.profile.targetRoleTitle);
     setGoalTargetLevel(pathway.profile.targetLevel);
     setGoalYears(pathway.profile.targetYears);
+    setGoalWeeklyHours(pathway.profile.weeklyStudyGoalHours || 6);
     setGoalStatement(pathway.profile.positioningStatement || "");
     setGoalModalVisible(true);
+  };
+
+  const handleQuickSwitchTrack = async (trackId: CareerTrackId) => {
+    if (trackId === pathway.profile.trackId || switchingTrack) return;
+    setSwitchingTrack(trackId);
+    const t = getCareerTrack(trackId);
+    await authService.saveCareerProfile({
+      trackId,
+      currentRoleTitle: t.defaultCurrentRole,
+      currentLevel: t.defaultCurrentLevel,
+      targetRoleTitle: t.defaultTargetRole,
+      targetLevel: t.defaultTargetLevel,
+      targetYears: pathway.profile.targetYears || 3,
+      weeklyStudyGoalHours: pathway.profile.weeklyStudyGoalHours || 6,
+      positioningStatement:
+        pathway.profile.positioningStatement || t.tagline,
+      completedPathwayMilestones:
+        pathway.profile.completedPathwayMilestones || [],
+      careerGoalConfigured: true,
+    });
+    setSwitchingTrack(null);
   };
 
   const handleSelectTrackInModal = (trackId: CareerTrackId) => {
@@ -150,9 +176,11 @@ const ProfileScreen: React.FC<any> = ({ navigation }) => {
         goalTargetRole.trim() || getCareerTrack(goalTrackId).defaultTargetRole,
       targetLevel: goalTargetLevel,
       targetYears: goalYears,
+      weeklyStudyGoalHours: goalWeeklyHours,
       positioningStatement: goalStatement.trim(),
       completedPathwayMilestones:
         pathway.profile.completedPathwayMilestones || [],
+      careerGoalConfigured: true,
     });
     if (res.success) {
       setGoalModalVisible(false);
@@ -351,20 +379,59 @@ const ProfileScreen: React.FC<any> = ({ navigation }) => {
               <View style={styles.sectionHeaderRow}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.careerEyebrow}>
-                    STRATEGIC CAREER POSITIONING
+                    CAREER CHOICE & POSITIONING
                   </Text>
                   <Text style={styles.careerTrackTitle}>
                     {pathway.track.name} · {pathway.profile.targetYears}-Year
                     Plan
+                  </Text>
+                  <Text style={styles.careerPaceSub}>
+                    Study Pace: {pathway.profile.weeklyStudyGoalHours || 6}{" "}
+                    hrs/week · Synced to your account
                   </Text>
                 </View>
                 <TouchableOpacity
                   style={styles.smallOutlineBtn}
                   onPress={openGoalModal}
                 >
-                  <Text style={styles.smallOutlineBtnText}>Edit Goal</Text>
+                  <Text style={styles.smallOutlineBtnText}>Customize</Text>
                 </TouchableOpacity>
               </View>
+
+              {/* QUICK CAREER FIELD SWITCHER */}
+              <Text style={styles.quickSwitchLabel}>
+                Choose your primary tech career field (updates Learning & Roadmap):
+              </Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 8, paddingVertical: 4 }}
+              >
+                {CAREER_TRACKS.map((t) => {
+                  const isActive = pathway.profile.trackId === t.id;
+                  const isBusy = switchingTrack === t.id;
+                  return (
+                    <TouchableOpacity
+                      key={t.id}
+                      style={[
+                        styles.quickTrackBtn,
+                        isActive && styles.quickTrackBtnActive,
+                      ]}
+                      disabled={Boolean(switchingTrack)}
+                      onPress={() => handleQuickSwitchTrack(t.id)}
+                    >
+                      <Text
+                        style={[
+                          styles.quickTrackText,
+                          isActive && styles.quickTrackTextActive,
+                        ]}
+                      >
+                        {isBusy ? "Saving..." : t.shortName}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
 
               <View style={styles.trajectoryBox}>
                 <View style={{ flex: 1 }}>
@@ -645,7 +712,7 @@ const ProfileScreen: React.FC<any> = ({ navigation }) => {
                     <TouchableOpacity
                       key={index}
                       style={styles.chip}
-                      onPress={() => dispatch(removeSkill(skill))}
+                      onPress={() => authService.removeSkillAndSync(skill)}
                     >
                       <Text style={styles.chipText}>{skill} ×</Text>
                     </TouchableOpacity>
@@ -659,7 +726,7 @@ const ProfileScreen: React.FC<any> = ({ navigation }) => {
               <View style={styles.inlineAddRow}>
                 <TextInput
                   style={styles.inlineInput}
-                  placeholder="Add certification (e.g., Meta Frontend Cert)"
+                  placeholder="Add certification (e.g., AWS Cloud Practitioner)"
                   value={newCertText}
                   onChangeText={setNewCertText}
                 />
@@ -677,7 +744,7 @@ const ProfileScreen: React.FC<any> = ({ navigation }) => {
                   <View key={index} style={styles.certRow}>
                     <Text style={styles.listItem}>• {cert}</Text>
                     <TouchableOpacity
-                      onPress={() => dispatch(removeCertification(cert))}
+                      onPress={() => authService.removeCertificationAndSync(cert)}
                     >
                       <Ionicons
                         name="close-circle-outline"
@@ -897,6 +964,29 @@ const ProfileScreen: React.FC<any> = ({ navigation }) => {
                       ]}
                     >
                       {yr} {yr === 1 ? "Year" : "Years"}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <Text style={styles.inputLabel}>Weekly Study Commitment</Text>
+              <View style={styles.choiceRow}>
+                {[4, 6, 10, 15].map((hrs) => (
+                  <TouchableOpacity
+                    key={hrs}
+                    style={[
+                      styles.choiceChip,
+                      goalWeeklyHours === hrs && styles.choiceChipActive,
+                    ]}
+                    onPress={() => setGoalWeeklyHours(hrs)}
+                  >
+                    <Text
+                      style={[
+                        styles.choiceChipText,
+                        goalWeeklyHours === hrs && styles.choiceChipTextActive,
+                      ]}
+                    >
+                      {hrs} hrs/wk
                     </Text>
                   </TouchableOpacity>
                 ))}
@@ -1183,6 +1273,39 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     color: "#0F172A",
     marginTop: 2,
+  },
+  careerPaceSub: {
+    fontSize: 11.5,
+    color: "#64748B",
+    fontWeight: "600",
+    marginTop: 2,
+  },
+  quickSwitchLabel: {
+    fontSize: 11.5,
+    fontWeight: "700",
+    color: "#475569",
+    marginTop: 6,
+    marginBottom: 4,
+  },
+  quickTrackBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 10,
+    backgroundColor: "#F1F5F9",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+  },
+  quickTrackBtnActive: {
+    backgroundColor: "#2563EB",
+    borderColor: "#2563EB",
+  },
+  quickTrackText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#334155",
+  },
+  quickTrackTextActive: {
+    color: "#FFFFFF",
   },
   smallOutlineBtn: {
     paddingHorizontal: 10,

@@ -30,58 +30,22 @@ const DEFAULT_PUSH_PREFS: PushNotificationPreferences = {
   cohortActivity: true,
 };
 
-const createStarterNotifications = (): NotificationItem[] => [
-  {
-    id: "notif-welcome-pathway",
-    title: "Your 3-Year Career Pathway Is Live",
-    message:
-      "Review your structured milestones, log your current work experience, and track your readiness toward Intermediate and Mentor rank.",
-    createdAt: new Date().toISOString(),
-    time: "Just now",
-    type: "info",
-    category: "pathway",
-    actionRoute: "PathwayScreen",
-    isRead: false,
-  },
-  {
-    id: "notif-new-courses",
-    title: "5 New Tech Field Courses Added",
-    message:
-      "Explore Python & Backend, UI/UX Product Design, Data Analytics & SQL, Cloud & DevOps, and Cybersecurity in the course catalog.",
-    createdAt: new Date().toISOString(),
-    time: "Today",
-    type: "success",
-    category: "course",
-    actionRoute: "CoursesCentralPage",
-    isRead: false,
-  },
-  {
-    id: "notif-skill-radar",
-    title: "Take Your Adaptive Skill Radar Diagnostic",
-    message:
-      "Benchmark your skills and automatically test out of foundational milestones you already master.",
-    createdAt: new Date().toISOString(),
-    time: "Today",
-    type: "info",
-    category: "pathway",
-    actionRoute: "CareerHubScreen",
-    actionParams: { initialTab: "growth" },
-    isRead: false,
-  },
-  {
-    id: "notif-mentor-hours",
-    title: "1-on-1 Mentor Office Hours Open",
-    message:
-      "Book a 30-minute portfolio review or promotion strategy session with verified Knowledge City Mentors.",
-    createdAt: new Date().toISOString(),
-    time: "Today",
-    type: "info",
-    category: "mentor",
-    actionRoute: "CareerHubScreen",
-    actionParams: { initialTab: "community" },
-    isRead: true,
-  },
-];
+const getTodayIsoDate = (): string => {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+};
+
+const appendTodayActivity = (dates?: string[]): string[] => {
+  const today = getTodayIsoDate();
+  const existing = Array.isArray(dates) ? [...dates] : [];
+  if (!existing.includes(today)) {
+    existing.push(today);
+  }
+  return existing.slice(-120);
+};
 
 const STORAGE_KEY = "@user_data";
 
@@ -142,7 +106,7 @@ export const initialUserState: UserType = {
   cohortMemberships: {},
   issuedCertificates: [],
   jobGapAnalyses: [],
-  notifications: createStarterNotifications(),
+  notifications: [],
   pushNotificationPreferences: { ...DEFAULT_PUSH_PREFS },
   completedModules: {},
   completedCourses: [],
@@ -150,6 +114,8 @@ export const initialUserState: UserType = {
   completedChallenges: [],
   purchasedCourses: [],
   enrolledCourses: [],
+  activityDates: [],
+  lastSyncedAt: "",
   kycVerified: false,
   kycVerification: null,
   expertiseEvidence: null,
@@ -195,12 +161,45 @@ export const userSlice = createSlice({
   name: "user",
   initialState: initialUserState,
   reducers: {
+    /**
+     * Replaces Redux state cleanly from `initialUserState` + Firestore profile.
+     * Prevents any stale fields from a previously signed-in user leaking across accounts.
+     */
+    hydrateAuthenticatedUser(_state, action: PayloadAction<Partial<UserType>>) {
+      const normalizedUserType = (action.payload.userType || "member").toLowerCase();
+      const freshState: UserType = {
+        ...initialUserState,
+        ...action.payload,
+        password: "",
+        securityAnswer: "",
+        userType: normalizedUserType,
+        role:
+          action.payload.role ||
+          (normalizedUserType === "mentor" ? "Mentor" : "Member"),
+        notifications: Array.isArray(action.payload.notifications)
+          ? action.payload.notifications
+          : [],
+        activityDates: Array.isArray(action.payload.activityDates)
+          ? action.payload.activityDates
+          : [],
+        pushNotificationPreferences: {
+          ...DEFAULT_PUSH_PREFS,
+          ...(action.payload.pushNotificationPreferences || {}),
+        },
+        isLoggedIn: true,
+      };
+      saveUserToStorage(freshState);
+      return freshState;
+    },
+
     setUser(state, action: PayloadAction<Partial<UserType>>) {
       const normalizedUserType =
         (action.payload.userType || state.userType || "member").toLowerCase();
       const updatedState: UserType = {
         ...state,
         ...action.payload,
+        password: "",
+        securityAnswer: "",
         userType: normalizedUserType,
         role:
           action.payload.role ||
@@ -238,11 +237,11 @@ export const userSlice = createSlice({
         jobGapAnalyses:
           action.payload.jobGapAnalyses ?? state.jobGapAnalyses ?? [],
         notifications:
-          action.payload.notifications && action.payload.notifications.length > 0
+          action.payload.notifications !== undefined
             ? action.payload.notifications
-            : state.notifications && state.notifications.length > 0
-            ? state.notifications
-            : createStarterNotifications(),
+            : state.notifications ?? [],
+        activityDates:
+          action.payload.activityDates ?? state.activityDates ?? [],
         pushNotificationPreferences: {
           ...DEFAULT_PUSH_PREFS,
           ...(state.pushNotificationPreferences || {}),
@@ -312,6 +311,7 @@ export const userSlice = createSlice({
         }
         state.completedCourses = courses;
       }
+      state.activityDates = appendTodayActivity(state.activityDates);
       saveUserToStorage(state);
     },
 
@@ -326,6 +326,7 @@ export const userSlice = createSlice({
         list.push(action.payload);
       }
       state.passedTests = list;
+      state.activityDates = appendTodayActivity(state.activityDates);
       saveUserToStorage(state);
     },
 
@@ -335,6 +336,7 @@ export const userSlice = createSlice({
         list.push(action.payload);
       }
       state.completedChallenges = list;
+      state.activityDates = appendTodayActivity(state.activityDates);
       saveUserToStorage(state);
     },
 
@@ -481,6 +483,7 @@ export const userSlice = createSlice({
         list.unshift(action.payload);
       }
       state.capstoneSubmissions = list;
+      state.activityDates = appendTodayActivity(state.activityDates);
       saveUserToStorage(state);
     },
 
@@ -488,6 +491,9 @@ export const userSlice = createSlice({
       const map = { ...(state.sandboxSolutions || {}) };
       map[action.payload.labId] = action.payload;
       state.sandboxSolutions = map;
+      if (action.payload.completed) {
+        state.activityDates = appendTodayActivity(state.activityDates);
+      }
       saveUserToStorage(state);
     },
 
@@ -725,6 +731,7 @@ export const userSlice = createSlice({
 });
 
 export const {
+  hydrateAuthenticatedUser,
   setUser,
   markModuleCompleted,
   recordPassedTest,

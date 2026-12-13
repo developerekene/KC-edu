@@ -1,0 +1,108 @@
+rules_version = '2';
+
+// Knowledge City Production Firestore Security Rules
+// Apply these rules in your Firebase Console (project: d-roid-technologies)
+// to protect user accounts, mentor profiles, courses, study cohorts, and bookings.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // ------------------------------------------------------------------------
+    // Private Member & Mentor Account Profiles (`droidaccount/{uid}`)
+    // Strictly owner-only read & write. Never stores plaintext passwords.
+    // ------------------------------------------------------------------------
+    match /droidaccount/{uid} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && (!('password' in request.resource.data))
+        && (!('securityAnswer' in request.resource.data))
+        && (!('uniqueId' in request.resource.data) || request.resource.data.uniqueId == uid);
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------------------------
+    // Public Verified Mentor Directory (`mentors/{uid}`)
+    // Readable by signed-in members; writable only by the Mentor themselves.
+    // Contains ONLY non-PII teaching info (no email, phone, or KYC data).
+    // ------------------------------------------------------------------------
+    match /mentors/{uid} {
+      allow read: if isSignedIn();
+      allow create, update: if isOwner(uid)
+        && request.resource.data.uid == uid
+        && (!('email' in request.resource.data))
+        && (!('phone' in request.resource.data))
+        && (!('kycVerification' in request.resource.data));
+      allow delete: if isOwner(uid);
+    }
+
+    // ------------------------------------------------------------------------
+    // Published Courses (`courses/{courseId}`)
+    // Readable by anyone browsing the catalog; writable by the course instructor.
+    // ------------------------------------------------------------------------
+    match /courses/{courseId} {
+      allow read: if true;
+      allow create: if isSignedIn()
+        && request.resource.data.instructorId == request.auth.uid;
+      allow update: if isSignedIn()
+        && (
+          resource.data.instructorId == request.auth.uid
+          || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['salesCount', 'updatedAt'])
+        );
+      allow delete: if isSignedIn() && resource.data.instructorId == request.auth.uid;
+    }
+
+    // ------------------------------------------------------------------------
+    // Study Cohorts & Guilds (`cohorts/{cohortId}/members` & `posts`)
+    // Signed-in members can read guild activity, update their own member record,
+    // and publish check-in posts attributed to their own UID.
+    // ------------------------------------------------------------------------
+    match /cohorts/{cohortId} {
+      allow read: if isSignedIn();
+
+      match /members/{memberUid} {
+        allow read: if isSignedIn();
+        allow create, update: if isOwner(memberUid)
+          && request.resource.data.uid == memberUid;
+        allow delete: if isOwner(memberUid);
+      }
+
+      match /posts/{postId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn()
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.message is string
+          && request.resource.data.message.size() > 0
+          && request.resource.data.message.size() <= 600;
+        allow update, delete: if isSignedIn()
+          && resource.data.uid == request.auth.uid;
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // Mentor Office Hours Bookings (`bookings/{bookingId}`)
+    // Readable by either the booking member or the booked mentor.
+    // ------------------------------------------------------------------------
+    match /bookings/{bookingId} {
+      allow read: if isSignedIn()
+        && (resource.data.memberUid == request.auth.uid || resource.data.mentorId == request.auth.uid);
+      allow create: if isSignedIn()
+        && request.resource.data.memberUid == request.auth.uid;
+      allow update: if isSignedIn()
+        && (resource.data.memberUid == request.auth.uid || resource.data.mentorId == request.auth.uid);
+      allow delete: if false;
+    }
+
+    // Default deny for any unspecified collection
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

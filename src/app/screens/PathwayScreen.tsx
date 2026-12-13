@@ -16,6 +16,7 @@ import {
   CAREER_LEVELS,
   CAREER_TRACKS,
   computePathwayProgress,
+  computePersonalizedLearningPlan,
   EvaluatedMilestone,
   getCareerTrack,
 } from "../utils/Constants/careerPathways";
@@ -32,6 +33,7 @@ const PathwayScreen: React.FC<any> = ({ navigation, route }) => {
   const allCourses = useSelector((state: RootState) => state.courses);
 
   const pathway = computePathwayProgress(user, allCourses);
+  const learningPlan = computePersonalizedLearningPlan(user, allCourses);
   const initialStageParam: CareerStageId | undefined = route?.params?.stageId;
 
   const [selectedStageId, setSelectedStageId] = useState<CareerStageId>(
@@ -62,6 +64,9 @@ const PathwayScreen: React.FC<any> = ({ navigation, route }) => {
   const [targetYears, setTargetYears] = useState<1 | 2 | 3>(
     pathway.profile.targetYears
   );
+  const [weeklyStudyGoalHours, setWeeklyStudyGoalHours] = useState<number>(
+    pathway.profile.weeklyStudyGoalHours || 6
+  );
   const [positioningStatement, setPositioningStatement] = useState(
     pathway.profile.positioningStatement || ""
   );
@@ -77,6 +82,7 @@ const PathwayScreen: React.FC<any> = ({ navigation, route }) => {
     setTargetRoleTitle(pathway.profile.targetRoleTitle);
     setTargetLevel(pathway.profile.targetLevel);
     setTargetYears(pathway.profile.targetYears);
+    setWeeklyStudyGoalHours(pathway.profile.weeklyStudyGoalHours || 6);
     setPositioningStatement(pathway.profile.positioningStatement || "");
     setConfigVisible(true);
   };
@@ -100,9 +106,11 @@ const PathwayScreen: React.FC<any> = ({ navigation, route }) => {
         targetRoleTitle.trim() || getCareerTrack(trackId).defaultTargetRole,
       targetLevel,
       targetYears,
+      weeklyStudyGoalHours,
       positioningStatement: positioningStatement.trim(),
       completedPathwayMilestones:
         pathway.profile.completedPathwayMilestones || [],
+      careerGoalConfigured: true,
     });
     if (res.success) {
       setConfigVisible(false);
@@ -250,8 +258,50 @@ const PathwayScreen: React.FC<any> = ({ navigation, route }) => {
             </View>
             <Text style={styles.readinessMeta}>
               {pathway.completedMilestones} of {pathway.totalMilestones}{" "}
-              milestones · {pathway.workYears} yr(s) experience logged
+              milestones · {pathway.workYears} yr(s) logged ·{" "}
+              {learningPlan.weeklyStudyGoalHours} hrs/wk pace
             </Text>
+          </View>
+        </View>
+
+        {/* TRACK COMPETENCY MATRIX SNAPSHOT */}
+        <View style={styles.competencyCard}>
+          <View style={styles.sectionHeaderRow}>
+            <Text style={styles.competencyTitle}>
+              {pathway.track.shortName} Skill Readiness ({learningPlan.verifiedSkillsCount}/{learningPlan.skillMatrix.length})
+            </Text>
+            <Text style={styles.competencyPace}>
+              {learningPlan.estimatedHoursRemaining > 0
+                ? `~${learningPlan.estimatedWeeksToCompleteCore} wks core`
+                : "Core Complete"}
+            </Text>
+          </View>
+          <View style={styles.skillChipRow}>
+            {learningPlan.skillMatrix.slice(0, 8).map((item) => (
+              <View
+                key={item.skill}
+                style={[
+                  styles.skillChip,
+                  item.status === "verified" && {
+                    backgroundColor: "#DCFCE7",
+                  },
+                  item.status === "in-progress" && {
+                    backgroundColor: "#DBEAFE",
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.skillChipText,
+                    item.status === "verified" && { color: "#14532D" },
+                    item.status === "in-progress" && { color: "#1E3A8A" },
+                  ]}
+                >
+                  {item.status === "verified" ? "✓ " : ""}
+                  {item.skill}
+                </Text>
+              </View>
+            ))}
           </View>
         </View>
 
@@ -321,9 +371,12 @@ const PathwayScreen: React.FC<any> = ({ navigation, route }) => {
                       targetRoleTitle: t.defaultTargetRole,
                       targetLevel: t.defaultTargetLevel,
                       targetYears: pathway.profile.targetYears,
+                      weeklyStudyGoalHours:
+                        pathway.profile.weeklyStudyGoalHours || 6,
                       positioningStatement: `Growing from ${t.defaultCurrentRole} to ${t.defaultTargetRole} in ${pathway.profile.targetYears} years.`,
                       completedPathwayMilestones:
                         pathway.profile.completedPathwayMilestones || [],
+                      careerGoalConfigured: true,
                     });
                   }
                 }}
@@ -719,6 +772,30 @@ const PathwayScreen: React.FC<any> = ({ navigation, route }) => {
                 ))}
               </View>
 
+              <Text style={styles.inputLabel}>Weekly Study Commitment</Text>
+              <View style={styles.choiceRow}>
+                {[4, 6, 10, 15].map((hrs) => (
+                  <TouchableOpacity
+                    key={hrs}
+                    style={[
+                      styles.choiceChip,
+                      weeklyStudyGoalHours === hrs && styles.choiceChipActive,
+                    ]}
+                    onPress={() => setWeeklyStudyGoalHours(hrs)}
+                  >
+                    <Text
+                      style={[
+                        styles.choiceChipText,
+                        weeklyStudyGoalHours === hrs &&
+                          styles.choiceChipTextActive,
+                      ]}
+                    >
+                      {hrs} hrs/wk
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
               <Text style={styles.inputLabel}>Positioning Focus</Text>
               <TextInput
                 style={[styles.modalInput, { height: 74 }]}
@@ -866,6 +943,24 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: "#94A3B8",
     marginTop: 7,
+  },
+  competencyCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    padding: 14,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+  },
+  competencyTitle: {
+    fontSize: 13.5,
+    fontWeight: "900",
+    color: "#0F172A",
+  },
+  competencyPace: {
+    fontSize: 11.5,
+    fontWeight: "800",
+    color: "#2563EB",
   },
   trackTab: {
     paddingHorizontal: 14,

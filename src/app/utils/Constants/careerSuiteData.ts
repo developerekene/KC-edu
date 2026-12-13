@@ -3,118 +3,9 @@ import {
   CareerTrackId,
 } from "../TypesAndInterface/TypesAndInterface";
 
-// ---------------------------------------------------------------------------
-// 1. VERIFIED MENTORS FOR 1-ON-1 OFFICE HOURS & PORTFOLIO REVIEWS
-// ---------------------------------------------------------------------------
-export interface MentorDirectoryItem {
-  id: string;
-  name: string;
-  initials: string;
-  title: string;
-  company: string;
-  trackId: CareerTrackId;
-  rating: number;
-  sessionsCompleted: number;
-  rateUsd: number;
-  specialties: string[];
-  bio: string;
-  availableSlots: { dateLabel: string; timeSlot: string }[];
-}
-
-export const MENTOR_DIRECTORY: MentorDirectoryItem[] = [
-  {
-    id: "mentor-amara",
-    name: "Amara Okafor",
-    initials: "AO",
-    title: "Staff Frontend Engineer",
-    company: "PayStack Cloud",
-    trackId: "frontend-engineering",
-    rating: 4.9,
-    sessionsCompleted: 142,
-    rateUsd: 35,
-    specialties: [
-      "Intern → Intermediate Promotion Strategy",
-      "React & TypeScript Architecture Review",
-      "Frontend Portfolio & GitHub Audit",
-    ],
-    bio: "8+ years scaling design systems and web applications. Has coached 60+ intern and junior engineers into mid-level and senior roles.",
-    availableSlots: [
-      { dateLabel: "Tomorrow", timeSlot: "10:00 AM" },
-      { dateLabel: "Thu", timeSlot: "2:30 PM" },
-      { dateLabel: "Sat", timeSlot: "11:00 AM" },
-    ],
-  },
-  {
-    id: "mentor-daniel",
-    name: "Daniel Chen",
-    initials: "DC",
-    title: "Principal Full-Stack Architect",
-    company: "LinearScale Systems",
-    trackId: "fullstack-engineering",
-    rating: 4.8,
-    sessionsCompleted: 98,
-    rateUsd: 40,
-    specialties: [
-      "API & Database Design Mock Interview",
-      "End-to-End Capstone Code Review",
-      "System Design Trade-Off Coaching",
-    ],
-    bio: "Specializes in TypeScript, distributed APIs, and helping early-career developers ship production-grade full-stack services.",
-    availableSlots: [
-      { dateLabel: "Wed", timeSlot: "4:00 PM" },
-      { dateLabel: "Fri", timeSlot: "1:00 PM" },
-      { dateLabel: "Sat", timeSlot: "3:00 PM" },
-    ],
-  },
-  {
-    id: "mentor-sofia",
-    name: "Sofia Alvarez",
-    initials: "SA",
-    title: "Lead Product Designer",
-    company: "Forma Studio",
-    trackId: "product-design",
-    rating: 5.0,
-    sessionsCompleted: 115,
-    rateUsd: 30,
-    specialties: [
-      "UX Case Study Storytelling",
-      "Design Systems & Accessibility Critique",
-      "Design-to-Engineering Handoff",
-    ],
-    bio: "Guides interns and junior designers on turning visual projects into outcome-driven case studies that land intermediate offers.",
-    availableSlots: [
-      { dateLabel: "Tomorrow", timeSlot: "1:30 PM" },
-      { dateLabel: "Fri", timeSlot: "10:30 AM" },
-      { dateLabel: "Mon", timeSlot: "5:00 PM" },
-    ],
-  },
-  {
-    id: "mentor-kwame",
-    name: "Kwame Mensah",
-    initials: "KM",
-    title: "VP of Product Strategy & Leadership",
-    company: "Meridian Civic Tech",
-    trackId: "critical-thinking-leadership",
-    rating: 4.9,
-    sessionsCompleted: 84,
-    rateUsd: 45,
-    specialties: [
-      "Executive Communication & RFC Writing",
-      "Structured Decision Frameworks",
-      "Career Positioning & Mentor Readiness",
-    ],
-    bio: "Helps technical professionals elevate from individual contributors to high-trust team leads and verified Knowledge City Mentors.",
-    availableSlots: [
-      { dateLabel: "Thu", timeSlot: "11:00 AM" },
-      { dateLabel: "Sat", timeSlot: "9:30 AM" },
-      { dateLabel: "Tue", timeSlot: "6:00 PM" },
-    ],
-  },
-];
-
-// ---------------------------------------------------------------------------
-// 2. QUARTERLY PROMOTION RUBRIC DIMENSIONS
-// ---------------------------------------------------------------------------
+// ============================================================================
+// 1. QUARTERLY CHECK-IN & 90-DAY PROMOTION RUBRIC DIMENSIONS
+// ============================================================================
 export interface RubricDimension {
   id: string;
   label: string;
@@ -124,256 +15,572 @@ export interface RubricDimension {
 
 export const PROMOTION_RUBRIC_DIMENSIONS: RubricDimension[] = [
   {
-    id: "technicalExecution",
-    label: "Technical Execution & Speed",
-    description: "Delivering reliable features and bug fixes independently with minimal rework.",
-    gapAction: "Complete 2 timed coding labs and ship 1 end-to-end feature independently this quarter.",
+    id: "technical-craft",
+    label: "Technical Craft & Code Quality",
+    description:
+      "Clean architecture, testing rigor, accessibility, security, and maintainability.",
+    gapAction:
+      "Complete your track's core courses and pass at least 2 Coding Sandbox labs with 100% test pass rate.",
   },
   {
-    id: "architectureScope",
-    label: "Architecture & System Thinking",
-    description: "Breaking ambiguous requirements into clean, modular components and data flows.",
-    gapAction: "Author a 1-page technical design doc (RFC) before writing code on your next project.",
+    id: "execution-ownership",
+    label: "Feature Ownership & Delivery",
+    description:
+      "Breaking down ambiguous requirements and shipping reliable work on schedule.",
+    gapAction:
+      "Submit your next Year District Capstone with a live repository and concrete engineering metrics.",
   },
   {
-    id: "qualityTesting",
-    label: "Quality, Accessibility & Testing",
-    description: "Writing edge-case tests, accessible markup, and proactive performance checks.",
-    gapAction: "Pass Reflections tests (≥ 70%) and add automated unit tests to your capstone project.",
+    id: "problem-solving",
+    label: "Systems & Critical Thinking",
+    description:
+      "Debugging root causes, evaluating trade-offs, and writing clear technical RFCs.",
+    gapAction:
+      "Complete the Critical Thinking course and score ≥ 70% on the Reflections mastery exam.",
   },
   {
-    id: "impactMetrics",
-    label: "Measurable Workplace Impact",
-    description: "Tracking concrete metrics (load time, conversion, reliability) in your work history.",
-    gapAction: "Update Work Experience with 2 quantified impact bullets (e.g., % speedup or error reduction).",
+    id: "collaboration",
+    label: "Team Communication & Code Reviews",
+    description:
+      "Constructive PR reviews, proactive blocker escalation, and cross-functional alignment.",
+    gapAction:
+      "Join your track's Peer Accountability Guild and share weekly engineering check-ins.",
   },
   {
-    id: "visibilityMentorship",
-    label: "Positioning, Visibility & Mentorship",
-    description: "Sharing clear documentation, giving helpful PR reviews, and guiding newer learners.",
-    gapAction: "Join an Accountability Cohort, share 2 technical takeaways, and book a Mentor portfolio review.",
+    id: "visibility-mentorship",
+    label: "Strategic Visibility & Mentorship",
+    description:
+      "Documenting impact, sharing knowledge publicly, and helping unblock junior teammates.",
+    gapAction:
+      "Log measurable work achievements in Profile and publish your Verified Public Portfolio link.",
   },
 ];
 
-// ---------------------------------------------------------------------------
-// 3. ADAPTIVE DIAGNOSTIC QUESTIONS PER TRACK
-// ---------------------------------------------------------------------------
+// ============================================================================
+// 2. ADAPTIVE DIAGNOSTIC & SKILL RADAR QUESTION BANKS (ALL 8 TRACKS)
+// ============================================================================
 export interface DiagnosticQuestion {
   id: string;
   skillArea: string;
+  stageWeight: CareerStageId;
   question: string;
   options: string[];
   correctIndex: number;
-  stageWeight: CareerStageId;
 }
 
 export const DIAGNOSTIC_BANKS: Record<CareerTrackId, DiagnosticQuestion[]> = {
   "frontend-engineering": [
     {
       id: "diag-fe-1",
-      skillArea: "HTML & Accessibility",
-      question: "Which HTML element provides the clearest semantic landmark for primary page navigation?",
-      options: ["<div class='nav'>", "<nav>", "<section>", "<aside>"],
-      correctIndex: 1,
+      skillArea: "Semantic HTML & A11y",
       stageWeight: "year-1",
+      question:
+        "Which HTML element should wrap the primary site navigation links for optimal screen-reader landmark navigation?",
+      options: [
+        "<div class='nav'>",
+        "<nav>",
+        "<section id='menu'>",
+        "<header-links>",
+      ],
+      correctIndex: 1,
     },
     {
       id: "diag-fe-2",
-      skillArea: "CSS & Layout",
-      question: "When should CSS Grid be preferred over Flexbox?",
+      skillArea: "CSS Layout Systems",
+      stageWeight: "year-1",
+      question:
+        "When designing a two-dimensional dashboard layout that requires aligning items across both rows and columns simultaneously, which CSS system is purpose-built?",
       options: [
-        "Only for coloring buttons",
-        "When aligning items simultaneously in two dimensions (rows and columns)",
-        "Only for mobile devices",
-        "When you don't want responsive behavior",
+        "CSS Float",
+        "CSS Grid",
+        "Inline-block positioning",
+        "Absolute positioning",
       ],
       correctIndex: 1,
-      stageWeight: "year-1",
     },
     {
       id: "diag-fe-3",
       skillArea: "JavaScript Core",
-      question: "What does strict equality (===) check that loose equality (==) does not?",
+      stageWeight: "year-1",
+      question:
+        "What does Array.prototype.map() always return compared to Array.prototype.forEach()?",
       options: [
-        "Only object references",
-        "Both value and data type without implicit coercion",
-        "Whether variables are declared with var",
-        "Only numeric values",
+        "Mutates the original array in place",
+        "A new array of the same length with transformed values",
+        "Only elements that match a truthy condition",
+        "Undefined",
       ],
       correctIndex: 1,
-      stageWeight: "year-1",
     },
     {
       id: "diag-fe-4",
-      skillArea: "DOM & Events",
-      question: "Why is event delegation on a parent container often preferred for long dynamic lists?",
+      skillArea: "Async & State Management",
+      stageWeight: "year-2",
+      question:
+        "You need to fetch three independent API endpoints in parallel and render once all three resolve. Which pattern minimizes total wait time?",
       options: [
-        "It disables keyboard navigation",
-        "It attaches one listener instead of hundreds and handles dynamically added rows automatically",
-        "It prevents CSS from loading",
-        "It replaces the need for functions",
+        "Await each fetch sequentially inside a for-loop",
+        "Use Promise.all([fetchA(), fetchB(), fetchC()])",
+        "Nest three setTimeout callbacks",
+        "Store promises in localStorage first",
       ],
       correctIndex: 1,
-      stageWeight: "year-2",
     },
     {
       id: "diag-fe-5",
-      skillArea: "Architecture & State",
-      question: "In modern component architecture, what is the main benefit of lifting shared state to the closest common parent?",
+      skillArea: "Performance & Architecture",
+      stageWeight: "year-2",
+      question:
+        "Which metric measures visual stability and ensures buttons don't unexpectedly jump while images or fonts load?",
       options: [
-        "It guarantees a single source of truth so sibling components stay synchronized",
-        "It removes all props",
-        "It makes every component global",
-        "It prevents TypeScript checks",
+        "Cumulative Layout Shift (CLS)",
+        "Time to First Byte (TTFB)",
+        "Total Blocking Script Count",
+        "Memory Heap Delta",
       ],
       correctIndex: 0,
-      stageWeight: "year-2",
     },
     {
       id: "diag-fe-6",
-      skillArea: "Performance & Positioning",
-      question: "Which metric best measures how quickly the largest visible hero element renders for a user?",
-      options: [
-        "LCP (Largest Contentful Paint)",
-        "DNS TTL",
-        "CSS Specificity",
-        "LocalStorage quota",
-      ],
-      correctIndex: 0,
+      skillArea: "Architecture & Mentorship",
       stageWeight: "year-3",
+      question:
+        "Before introducing a breaking design-system token change across 12 product screens, what is the strongest Intermediate/Senior engineering practice?",
+      options: [
+        "Merge directly to main on Friday afternoon",
+        "Write a concise RFC covering migration path, backward compatibility, and rollout metrics",
+        "Duplicate CSS files per screen to avoid touching shared tokens",
+        "Ask QA to manually test without documenting the change",
+      ],
+      correctIndex: 1,
     },
   ],
+
+  "backend-engineering": [
+    {
+      id: "diag-be-1",
+      skillArea: "REST API Design",
+      stageWeight: "year-1",
+      question:
+        "Which HTTP status code is most appropriate when a client submits invalid JSON payload fields to a POST endpoint?",
+      options: ["200 OK", "400 Bad Request (or 422 Unprocessable Entity)", "502 Bad Gateway", "301 Moved Permanently"],
+      correctIndex: 1,
+    },
+    {
+      id: "diag-be-2",
+      skillArea: "Relational Databases",
+      stageWeight: "year-1",
+      question:
+        "Why should you use parameterized queries instead of string concatenation when executing SQL queries with user input?",
+      options: [
+        "To prevent SQL injection attacks and allow safe query plan reuse",
+        "Because SQL strings cannot contain numbers",
+        "To bypass database permissions",
+        "To avoid defining primary keys",
+      ],
+      correctIndex: 0,
+    },
+    {
+      id: "diag-be-3",
+      skillArea: "Authentication & Security",
+      stageWeight: "year-2",
+      question:
+        "How should user passwords be stored in a production backend database?",
+      options: [
+        "Plaintext inside an encrypted JSON file",
+        "Hashed with a slow salted password hashing algorithm like Argon2 or bcrypt",
+        "Encoded in Base64",
+        "Stored inside client localStorage",
+      ],
+      correctIndex: 1,
+    },
+    {
+      id: "diag-be-4",
+      skillArea: "Scalability & Caching",
+      stageWeight: "year-2",
+      question:
+        "An endpoint runs a heavy read query on rarely changing catalog data causing DB CPU spikes. What is the highest-leverage first optimization?",
+      options: [
+        "Add database indexing and a TTL-bounded cache layer (e.g., Redis)",
+        "Increase client retry loops",
+        "Remove pagination limits",
+        "Disable server logging",
+      ],
+      correctIndex: 0,
+    },
+    {
+      id: "diag-be-5",
+      skillArea: "Distributed Reliability",
+      stageWeight: "year-3",
+      question:
+        "Why should payment or order creation APIs accept an Idempotency-Key header?",
+      options: [
+        "To ensure safe network retries never double-charge or create duplicate records",
+        "To compress JSON responses",
+        "To bypass TLS handshakes",
+        "To skip input validation",
+      ],
+      correctIndex: 0,
+    },
+  ],
+
   "fullstack-engineering": [
     {
       id: "diag-fs-1",
-      skillArea: "Web & HTTP",
-      question: "Which HTTP status code indicates a resource was successfully created on the server?",
-      options: ["200 OK", "201 Created", "302 Found", "403 Forbidden"],
-      correctIndex: 1,
+      skillArea: "Web Fundamentals",
       stageWeight: "year-1",
+      question:
+        "Which HTTP status code best represents a newly created resource after a successful POST request?",
+      options: ["200 OK", "201 Created", "204 No Content", "302 Found"],
+      correctIndex: 1,
     },
     {
       id: "diag-fs-2",
-      skillArea: "JavaScript Core",
-      question: "Which array method returns a new array containing only items that satisfy a predicate?",
-      options: ["map()", "forEach()", "filter()", "push()"],
-      correctIndex: 2,
+      skillArea: "Data Modeling",
       stageWeight: "year-1",
+      question:
+        "When modeling a many-to-many relationship between Learners and Courses in a relational database, what is the standard pattern?",
+      options: [
+        "Store comma-separated IDs inside one text column",
+        "Create a join/enrollment table referencing both learner_id and course_id",
+        "Duplicate learner records for every course",
+        "Keep relationships only on the frontend",
+      ],
+      correctIndex: 1,
     },
     {
       id: "diag-fs-3",
-      skillArea: "Security & APIs",
-      question: "What is the primary purpose of parameterized database queries?",
-      options: [
-        "Preventing SQL injection by separating query structure from untrusted input",
-        "Increasing JSON payload sizes",
-        "Removing authentication tokens",
-        "Disabling database indexes",
-      ],
-      correctIndex: 0,
+      skillArea: "API & Auth Security",
       stageWeight: "year-2",
+      question:
+        "Where must authorization checks (verifying a user owns a record before updating it) ALWAYS be enforced?",
+      options: [
+        "Only by hiding the Edit button in the UI",
+        "On the server / database security rules on every write request",
+        "Only during user registration",
+        "Inside CSS media queries",
+      ],
+      correctIndex: 1,
     },
     {
       id: "diag-fs-4",
-      skillArea: "System Reliability",
-      question: "Why should an API endpoint be designed as idempotent for payment retries?",
+      skillArea: "Full-Stack Performance",
+      stageWeight: "year-2",
+      question:
+        "What is the classic 'N+1 query problem' when rendering a feed of 50 courses and their mentor names?",
       options: [
-        "So retrying the same request after a network timeout does not double-charge the customer",
-        "So it skips validation",
-        "So it returns random results",
-        "To avoid HTTPS",
+        "Executing 1 query for courses plus 50 separate queries to fetch each mentor individually",
+        "Rendering 51 CSS classes",
+        "Having more than 1 frontend route",
+        "Using async/await inside React",
       ],
       correctIndex: 0,
+    },
+    {
+      id: "diag-fs-5",
+      skillArea: "Systems Architecture",
       stageWeight: "year-3",
+      question:
+        "Which deployment strategy lets you route 5% of production traffic to a new release before rolling out to 100%?",
+      options: [
+        "Canary deployment",
+        "Manual FTP upload",
+        "Cold reboot deployment",
+        "Single-branch hotfix",
+      ],
+      correctIndex: 0,
     },
   ],
+
   "product-design": [
     {
       id: "diag-pd-1",
-      skillArea: "Accessibility",
-      question: "Why is sufficient color contrast (WCAG AA 4.5:1 for normal text) critical in product UI?",
-      options: [
-        "It ensures readability for users with low vision and in bright glare conditions",
-        "It increases image file size",
-        "It only matters in dark mode",
-        "It replaces clear typography",
-      ],
-      correctIndex: 0,
+      skillArea: "Accessibility & Contrast",
       stageWeight: "year-1",
+      question:
+        "What is the minimum WCAG AA color contrast ratio required for standard body text?",
+      options: ["2.0:1", "4.5:1", "1.5:1", "10:1"],
+      correctIndex: 1,
     },
     {
       id: "diag-pd-2",
-      skillArea: "Design Systems",
-      question: "What is the main advantage of semantic design tokens (e.g., color.surface.primary) over raw hex codes?",
+      skillArea: "UX Research",
+      stageWeight: "year-1",
+      question:
+        "During usability testing, a participant hesitates on the checkout screen. What should the researcher do first?",
       options: [
-        "Consistent theming, faster engineering handoff, and safer global visual updates",
-        "They disable responsive CSS",
-        "They prevent Figma prototyping",
-        "They eliminate user testing",
+        "Immediately point to the correct button",
+        "Stay quiet, observe, and ask open-ended questions about what they expect to happen",
+        "Skip the task and move on",
+        "Defend why the button was placed there",
       ],
-      correctIndex: 0,
-      stageWeight: "year-2",
+      correctIndex: 1,
     },
     {
       id: "diag-pd-3",
-      skillArea: "Research & Strategy",
-      question: "What separates an intermediate product designer's case study from a beginner portfolio?",
+      skillArea: "Design Systems",
+      stageWeight: "year-2",
+      question:
+        "What is the primary advantage of semantic design tokens (e.g., color.surface.primary) over raw hex values?",
       options: [
-        "Explaining user problem discovery, trade-offs tested, and measurable business/user outcomes",
-        "Using the most gradients possible",
-        "Hiding early wireframes",
-        "Avoiding engineering constraints",
+        "They enable consistent theming, accessibility updates, and clean designer-to-engineer handoff",
+        "They increase bundle size",
+        "They prevent engineers from writing CSS",
+        "They eliminate the need for responsive layouts",
       ],
       correctIndex: 0,
+    },
+    {
+      id: "diag-pd-4",
+      skillArea: "Product Strategy",
       stageWeight: "year-3",
+      question:
+        "How should an Intermediate/Senior Product Designer validate whether a redesign actually succeeded post-launch?",
+      options: [
+        "Track pre-defined behavioral metrics (task completion, drop-off, retention) alongside qualitative feedback",
+        "Rely solely on internal stakeholder opinions",
+        "Count how many Figma frames were created",
+        "Wait for support tickets to pile up",
+      ],
+      correctIndex: 0,
     },
   ],
+
+  "data-analytics": [
+    {
+      id: "diag-da-1",
+      skillArea: "SQL Joins",
+      stageWeight: "year-1",
+      question:
+        "Which SQL join keeps all rows from the left table (e.g., all registered learners) even if they have zero matching rows in the right table (enrollments)?",
+      options: ["INNER JOIN", "LEFT JOIN", "CROSS JOIN", "SELF JOIN"],
+      correctIndex: 1,
+    },
+    {
+      id: "diag-da-2",
+      skillArea: "Metric Integrity",
+      stageWeight: "year-1",
+      question:
+        "Why is median often preferred over arithmetic mean when reporting user session duration or income?",
+      options: [
+        "Median is resilient to extreme outliers that skew averages",
+        "Median is always higher than mean",
+        "SQL cannot calculate averages",
+        "Median ignores 90% of rows randomly",
+      ],
+      correctIndex: 0,
+    },
+    {
+      id: "diag-da-3",
+      skillArea: "Cohort & Funnel Analysis",
+      stageWeight: "year-2",
+      question:
+        "What does a Day-30 cohort retention curve measure?",
+      options: [
+        "The percentage of users from a signup cohort who remain active 30 days later",
+        "Total pageviews in the last 30 minutes",
+        "Database storage growth in megabytes",
+        "The number of SQL tables created",
+      ],
+      correctIndex: 0,
+    },
+    {
+      id: "diag-da-4",
+      skillArea: "Causal Reasoning",
+      stageWeight: "year-3",
+      question:
+        "Users who customize their avatar retain 3x better. Before telling Product to force avatar customization on onboarding, what must you check?",
+      options: [
+        "Selection bias — highly motivated users may customize avatars AND retain regardless of the prompt",
+        "Change the dashboard color scheme",
+        "Delete users without avatars from the query",
+        "Aggregate weekly instead of daily",
+      ],
+      correctIndex: 0,
+    },
+  ],
+
+  "cloud-devops": [
+    {
+      id: "diag-cd-1",
+      skillArea: "Containers & Docker",
+      stageWeight: "year-1",
+      question:
+        "What is the primary benefit of a multi-stage Dockerfile in production?",
+      options: [
+        "Keeps build compilers out of the final runtime image, shrinking image size and attack surface",
+        "Runs multiple databases inside one container",
+        "Eliminates the need for environment variables",
+        "Disables container health checks",
+      ],
+      correctIndex: 0,
+    },
+    {
+      id: "diag-cd-2",
+      skillArea: "CI/CD Pipelines",
+      stageWeight: "year-1",
+      question:
+        "Which check should run automatically on every pull request before merging to main?",
+      options: [
+        "Linting, typechecking, automated tests, and build verification",
+        "Manual server SSH edits",
+        "Deleting production backups",
+        "Hardcoding production secrets into Git",
+      ],
+      correctIndex: 0,
+    },
+    {
+      id: "diag-cd-3",
+      skillArea: "Observability",
+      stageWeight: "year-2",
+      question:
+        "What are the three classic pillars of cloud system observability?",
+      options: [
+        "Logs, Metrics, and Distributed Traces",
+        "HTML, CSS, and JavaScript",
+        "DNS, VPN, and SSH",
+        "Sprints, Tickets, and Demos",
+      ],
+      correctIndex: 0,
+    },
+    {
+      id: "diag-cd-4",
+      skillArea: "SRE & Reliability",
+      stageWeight: "year-3",
+      question:
+        "What is the core principle of a blameless incident postmortem?",
+      options: [
+        "Identify systemic process and tooling gaps rather than blaming individuals so teams share truth and prevent repeats",
+        "Assign fault to the last engineer who merged code",
+        "Hide outages from stakeholders",
+        "Avoid writing follow-up action items",
+      ],
+      correctIndex: 0,
+    },
+  ],
+
+  cybersecurity: [
+    {
+      id: "diag-cs-1",
+      skillArea: "OWASP Top 10",
+      stageWeight: "year-1",
+      question:
+        "What vulnerability occurs when an API lets User A read or modify User B's record simply by changing an ID in the URL?",
+      options: [
+        "Broken Object Level Authorization (BOLA / IDOR)",
+        "CSS Injection",
+        "DNS Caching",
+        "Memory Fragmentation",
+      ],
+      correctIndex: 0,
+    },
+    {
+      id: "diag-cs-2",
+      skillArea: "Web Defense",
+      stageWeight: "year-1",
+      question:
+        "How do modern web frameworks primarily prevent Cross-Site Scripting (XSS)?",
+      options: [
+        "Contextual output encoding/escaping of untrusted data and avoiding raw HTML injection",
+        "Using longer CSS class names",
+        "Disabling HTTPS",
+        "Storing passwords in cookies",
+      ],
+      correctIndex: 0,
+    },
+    {
+      id: "diag-cs-3",
+      skillArea: "Access Control",
+      stageWeight: "year-2",
+      question:
+        "What does the Principle of Least Privilege require?",
+      options: [
+        "Grant users and services only the minimal permissions needed to perform their exact task",
+        "Give all developers root production access for speed",
+        "Share one admin password across a team",
+        "Disable audit logging on read operations",
+      ],
+      correctIndex: 0,
+    },
+    {
+      id: "diag-cs-4",
+      skillArea: "Threat Modeling",
+      stageWeight: "year-3",
+      question:
+        "When is the most cost-effective phase to perform a security threat model on a new feature?",
+      options: [
+        "During architecture and design, before production code is written",
+        "After a public security breach",
+        "Only once per decade",
+        "After deprecating the service",
+      ],
+      correctIndex: 0,
+    },
+  ],
+
   "critical-thinking-leadership": [
     {
       id: "diag-ct-1",
-      skillArea: "Logical Reasoning",
-      question: "What makes a deductive argument valid?",
-      options: [
-        "Its conclusion necessarily follows if its premises are true",
-        "It uses emotional stories",
-        "Most people agree with it",
-        "It is repeated three times",
-      ],
-      correctIndex: 0,
+      skillArea: "Logic & Bias Detection",
       stageWeight: "year-1",
+      question:
+        "A team keeps pouring budget into a failing feature solely because they already spent 6 months building it. Which cognitive bias is active?",
+      options: [
+        "Confirmation bias",
+        "Sunk cost fallacy",
+        "Survivorship bias",
+        "Anchoring effect",
+      ],
+      correctIndex: 1,
     },
     {
       id: "diag-ct-2",
-      skillArea: "Bias Detection",
-      question: "Which cognitive bias causes teams to keep investing in a failing feature solely because of past effort spent?",
+      skillArea: "Evidence Evaluation",
+      stageWeight: "year-1",
+      question:
+        "Two metrics move upward during the same week. What must a rigorous thinker verify before claiming one caused the other?",
       options: [
-        "Sunk Cost Fallacy",
-        "Availability Heuristic",
-        "Halo Effect",
-        "Recency Bias",
+        "Confounding variables, temporal sequence, and controlled comparison",
+        "Whether the chart looks visually appealing",
+        "How strongly executives believe the story",
+        "Whether the sample size is under 5 people",
       ],
       correctIndex: 0,
-      stageWeight: "year-2",
     },
     {
       id: "diag-ct-3",
       skillArea: "Decision Frameworks",
-      question: "Why should a team define weighted decision criteria before comparing competing proposals?",
+      stageWeight: "year-2",
+      question:
+        "What makes an architectural or product trade-off memo actionable for stakeholders?",
       options: [
-        "To prevent post-hoc rationalization and align stakeholders around objective priorities",
-        "To slow down every meeting",
-        "To ignore budget constraints",
-        "To avoid writing documentation",
+        "Listing only the author's favorite option",
+        "Defining explicit criteria, comparing 2–3 realistic options with risks, and stating a clear recommendation",
+        "Delaying the decision indefinitely",
+        "Writing 20 pages without a summary",
       ],
-      correctIndex: 0,
+      correctIndex: 1,
+    },
+    {
+      id: "diag-ct-4",
+      skillArea: "Strategic Leadership",
       stageWeight: "year-3",
+      question:
+        "When mentoring a junior teammate who is stuck on a problem, which approach builds durable capability?",
+      options: [
+        "Rewrite their work silently without explanation",
+        "Guide them with targeted questions to diagnose the root cause and own the fix",
+        "Tell them to figure it out with no feedback",
+        "Escalate immediately to upper management",
+      ],
+      correctIndex: 1,
     },
   ],
 };
 
-// ---------------------------------------------------------------------------
-// 4. REAL-WORLD CAPSTONE PROJECTS PER TRACK & STAGE
-// ---------------------------------------------------------------------------
+// ============================================================================
+// 3. REAL-WORLD CAPSTONE PROJECT BRIEFS (ALL 8 TRACKS)
+// ============================================================================
 export interface CapstoneBrief {
   id: string;
   trackId: CareerTrackId;
@@ -389,121 +596,216 @@ export const CAPSTONE_BRIEFS: CapstoneBrief[] = [
     id: "cap-fe-y1",
     trackId: "frontend-engineering",
     stageId: "year-1",
-    title: "Year 1 Capstone: Accessible Multi-Page Product Landing & Interactive Filter",
+    title: "Accessible Multi-Breakpoint Product Landing & Pricing Suite",
     brief:
-      "Build and deploy a responsive, WCAG-compliant web application with semantic HTML, CSS Grid/Flexbox, and vanilla JavaScript search/filter state.",
+      "Build a semantic HTML5 + CSS Grid/Flexbox marketing site with full keyboard navigation, WCAG AA contrast, and an interactive pricing toggle.",
     deliverables: [
-      "Live deployed URL or public GitHub repository",
-      "Zero layout overflow across 375px mobile & 1280px desktop",
-      "README documenting layout decisions & accessibility checks",
+      "Semantic landmarks (<header>, <nav>, <main>, <footer>)",
+      "Responsive layout tested at 375px, 768px, and 1440px",
+      "Zero Lighthouse accessibility violations",
     ],
     rubricCriteria: [
-      "Semantic HTML & Accessibility",
-      "Responsive CSS Architecture",
-      "JavaScript State & Interactivity",
-      "Documentation & Positioning",
+      "Semantic Markup & Accessibility",
+      "Responsive CSS Grid/Flexbox Execution",
+      "Interactive JavaScript Cleanliness",
+      "Documentation & Live Deployment",
     ],
   },
   {
     id: "cap-fe-y2",
     trackId: "frontend-engineering",
     stageId: "year-2",
-    title: "Year 2 Capstone: Production Component Library & Data Dashboard",
+    title: "Interactive Analytics Dashboard with Async Filtering & State",
     brief:
-      "Architect a typed React/TypeScript dashboard featuring reusable UI primitives, error boundaries, loading skeletons, and automated unit tests.",
+      "Architect a reusable component dashboard that consumes paginated API data, supports instant search/filter, optimistic UI updates, and empty/error states.",
     deliverables: [
-      "Repository with TypeScript strict mode & modular components",
-      "Unit test coverage on core state logic",
-      "Performance audit summary (before/after render optimization)",
+      "Modular component architecture with typed state",
+      "Loading skeletons, retryable error boundaries, and debounced search",
+      "Unit tests covering filtering and formatting utilities",
     ],
     rubricCriteria: [
-      "Component Modularity & Types",
-      "State & Async Error Handling",
-      "Testing & Performance",
-      "Engineering Case Study Clarity",
+      "Component Architecture & Reusability",
+      "Async Data & Edge-Case Handling",
+      "Performance & Render Efficiency",
+      "Automated Test Coverage & README",
     ],
   },
   {
     id: "cap-fe-y3",
     trackId: "frontend-engineering",
     stageId: "year-3",
-    title: "Year 3 Capstone: Frontend Architecture RFC & Mentorship Playbook",
+    title: "Design System Package & Frontend Architecture RFC",
     brief:
-      "Write a production-grade Architecture RFC proposing a scalable design-system or micro-frontend migration, plus a teaching guide for junior engineers.",
+      "Publish a tokenized UI primitive library (Button, Input, Modal, DataTable) accompanied by an Architecture RFC explaining versioning, performance budgets, and adoption strategy.",
     deliverables: [
-      "Structured RFC with weighted trade-off matrix & rollback plan",
-      "Reference prototype demonstrating key architectural pattern",
-      "Peer/junior review rubric ready for Mentor Studio",
+      "Tokenized theme system + accessible keyboard primitives",
+      "Architecture RFC covering trade-offs and migration guide",
+      "Performance audit demonstrating <1.8s LCP & <0.05 CLS",
     ],
     rubricCriteria: [
-      "Architectural Trade-Off Rigor",
-      "Scalability & Risk Mitigation",
-      "Executive Communication",
-      "Mentorship & Teaching Readiness",
+      "System API Ergonomics & Tokens",
+      "RFC Clarity & Trade-Off Analysis",
+      "Core Web Vitals Optimization",
+      "Mentorship-Grade Documentation",
     ],
   },
   {
-    id: "cap-fs-y1",
+    id: "cap-be-y1",
+    trackId: "backend-engineering",
+    stageId: "year-1",
+    title: "Authenticated Python REST API with Relational Schema",
+    brief:
+      "Build a versioned REST API supporting user registration, role-based access control, pagination, input validation, and PostgreSQL/SQLite persistence.",
+    deliverables: [
+      "Normalized schema with foreign keys and migrations",
+      "Validation middleware & consistent JSON error responses",
+      "Automated endpoint integration test suite",
+    ],
+    rubricCriteria: [
+      "API Contract & Error Handling",
+      "Relational Data Modeling",
+      "Auth & Security Hygiene",
+      "Test Suite & OpenAPI Docs",
+    ],
+  },
+  {
+    id: "cap-be-y2",
+    trackId: "backend-engineering",
+    stageId: "year-2",
+    title: "Containerized Service with Caching, Queues & Observability",
+    brief:
+      "Package a backend service in a multi-stage Docker container with rate limiting, structured logging, health checks, and background job processing.",
+    deliverables: [
+      "Multi-stage Dockerfile & local compose stack",
+      "Rate limiting + idempotency on write endpoints",
+      "Latency and error metrics dashboard documentation",
+    ],
+    rubricCriteria: [
+      "Container & Release Engineering",
+      "Concurrency & Idempotency",
+      "Observability & Alerting",
+      "Load Test Benchmarks",
+    ],
+  },
+  {
+    id: "cap-fs-y2",
     trackId: "fullstack-engineering",
-    stageId: "year-1",
-    title: "Year 1 Capstone: Authenticated Full-Stack Task & Resource API",
+    stageId: "year-2",
+    title: "End-to-End SaaS Workspace with Auth & Role Permissions",
     brief:
-      "Ship a full-stack application with clean REST endpoints, input validation, persistent database records, and responsive frontend views.",
+      "Deliver a full-stack application with server-validated authentication, role-based database rules, REST/JSON endpoints, and responsive UI.",
     deliverables: [
-      "Working deployed app or GitHub repo with setup docs",
-      "Validated CRUD API + error handling",
-      "Architecture diagram & data schema notes",
+      "Authenticated CRUD workflow persisted in database",
+      "Server-enforced ownership & role authorization",
+      "Deployed live URL + architecture diagram in README",
     ],
     rubricCriteria: [
-      "API & Schema Design",
-      "Frontend Integration",
-      "Validation & Error Handling",
-      "Deployment & Docs",
+      "End-to-End Integration Reliability",
+      "Security & Authorization Boundaries",
+      "Database Schema & Query Efficiency",
+      "UI Polish & Deployment Readiness",
     ],
   },
   {
-    id: "cap-pd-y1",
+    id: "cap-pd-y2",
     trackId: "product-design",
-    stageId: "year-1",
-    title: "Year 1 Capstone: End-to-End Mobile Onboarding Redesign Case Study",
+    stageId: "year-2",
+    title: "End-to-End Product Redesign & Tokenized Figma System",
     brief:
-      "Research user drop-off points, prototype an accessible onboarding flow, validate with 5 users, and present quantified usability improvements.",
+      "Redesign a high-friction onboarding flow backed by 5 user usability sessions, semantic design tokens, and developer-ready handoff specs.",
     deliverables: [
-      "Interactive prototype link",
-      "Before/after usability metrics & research synthesis",
-      "Accessible color & typography token sheet",
+      "Usability test synthesis & problem framing",
+      "Interactive prototype with accessible states",
+      "Before/after task completion metrics",
     ],
     rubricCriteria: [
-      "Problem Framing & Research",
+      "User Research Synthesis",
       "Visual Hierarchy & Accessibility",
-      "Iteration & Usability Proof",
-      "Case Study Storytelling",
+      "Design Token Scalability",
+      "Measurable Business Impact",
     ],
   },
   {
-    id: "cap-ct-y1",
-    trackId: "critical-thinking-leadership",
+    id: "cap-da-y1",
+    trackId: "data-analytics",
     stageId: "year-1",
-    title: "Year 1 Capstone: Executive Decision Memo & Trade-Off Matrix",
+    title: "SaaS Funnel & 30-Day Cohort Retention SQL Case Study",
     brief:
-      "Analyze a complex real-world organizational dilemma using root-cause analysis, bias checks, and a weighted decision framework.",
+      "Analyze a multi-table product dataset using SQL CTEs and window functions to pinpoint activation drop-offs and propose prioritized growth experiments.",
     deliverables: [
-      "2-page structured executive brief",
-      "Weighted criteria comparison across 3 options",
-      "Risk mitigation & measurable 90-day success KPIs",
+      "Clean, reproducible SQL queries for funnel & retention",
+      "Data quality audit documenting anomalies handled",
+      "Executive 1-page memo with prioritized recommendations",
     ],
     rubricCriteria: [
-      "Problem Definition & Root Cause",
-      "Evidence Quality & Bias Audit",
-      "Decision Matrix Rigor",
-      "Clarity & Actionability",
+      "SQL Accuracy & Readability",
+      "Data Hygiene & Edge Cases",
+      "Metric Definitions & Storytelling",
+      "Actionable Business Recommendations",
+    ],
+  },
+  {
+    id: "cap-cd-y2",
+    trackId: "cloud-devops",
+    stageId: "year-2",
+    title: "Zero-Downtime CI/CD Pipeline & Infrastructure-as-Code Stack",
+    brief:
+      "Provision a containerized web service with automated build/test/security CI gates, health probes, structured logging, and rollback playbooks.",
+    deliverables: [
+      "Declarative IaC & multi-stage container setup",
+      "CI pipeline enforcing lint, tests, and vulnerability scans",
+      "Runbook covering rollback and incident response",
+    ],
+    rubricCriteria: [
+      "Pipeline Automation & Quality Gates",
+      "Container & Cloud Security",
+      "Observability & Alert Readiness",
+      "Runbook Clarity",
+    ],
+  },
+  {
+    id: "cap-cs-y2",
+    trackId: "cybersecurity",
+    stageId: "year-2",
+    title: "Full-Stack OWASP Security Audit & Threat Model Report",
+    brief:
+      "Perform a structured STRIDE threat model and OWASP Top 10 audit on a web application, delivering concrete code patches and verification tests.",
+    deliverables: [
+      "STRIDE threat model diagram & risk matrix",
+      "Vulnerability findings ranked by severity & exploitability",
+      "Verified remediation patches with regression tests",
+    ],
+    rubricCriteria: [
+      "Threat Model Completeness",
+      "Accurate Severity & Risk Framing",
+      "Quality of Remediation Patches",
+      "Executive & Developer Clarity",
+    ],
+  },
+  {
+    id: "cap-ct-y2",
+    trackId: "critical-thinking-leadership",
+    stageId: "year-2",
+    title: "Executive Strategic Trade-Off & Risk Memo",
+    brief:
+      "Write a rigorous decision document framing an ambiguous product or infrastructure crisis, comparing 3 strategic options with quantified risk mitigation.",
+    deliverables: [
+      "Clear root-cause problem definition",
+      "Weighted option matrix & bias audit",
+      "90-day execution plan with measurable KPIs",
+    ],
+    rubricCriteria: [
+      "Problem Framing & Clarity",
+      "Evidence & Bias Resistance",
+      "Trade-Off Rigor",
+      "Actionable Execution Roadmap",
     ],
   },
 ];
 
-// ---------------------------------------------------------------------------
-// 5. INTERACTIVE CODING SANDBOX LABS WITH AUTOMATED TEST CASES
-// ---------------------------------------------------------------------------
+// ============================================================================
+// 4. INTERACTIVE CODING SANDBOX LABS (LIVE JS EXECUTION + AUTOMATED TESTS)
+// ============================================================================
 export interface SandboxTestCase {
   name: string;
   args: any[];
@@ -513,300 +815,392 @@ export interface SandboxTestCase {
 export interface CodingSandboxLab {
   id: string;
   title: string;
-  difficulty: "Year 1" | "Year 2" | "Year 3";
+  difficulty: "Beginner" | "Intermediate" | "Advanced";
   trackId: CareerTrackId;
   skills: string[];
   description: string;
   functionName: string;
   starterCode: string;
-  hint: string;
   solutionCode: string;
+  hint: string;
   tests: SandboxTestCase[];
 }
 
 export const CODING_SANDBOX_LABS: CodingSandboxLab[] = [
   {
-    id: "lab-breakpoint",
-    title: "Responsive Breakpoint Classifier",
-    difficulty: "Year 1",
+    id: "lab-responsive-grid",
+    title: "Responsive Grid Columns Calculator",
+    difficulty: "Beginner",
     trackId: "frontend-engineering",
-    skills: ["JavaScript", "Conditionals", "Responsive UI"],
+    skills: ["JavaScript", "Responsive Layout", "Conditionals"],
     description:
-      'Write a function classifyViewport(width) that returns "mobile" if width < 640, "tablet" if width >= 640 and width < 1024, and "desktop" if width >= 1024.',
-    functionName: "classifyViewport",
-    starterCode: `function classifyViewport(width) {
-  // Return "mobile", "tablet", or "desktop"
-  if (width < 640) return "mobile";
-  return "desktop";
-}`,
-    hint: 'Add an explicit check: if (width < 1024) return "tablet"; right after the mobile check.',
-    solutionCode: `function classifyViewport(width) {
-  if (width < 640) return "mobile";
-  if (width < 1024) return "tablet";
-  return "desktop";
-}`,
+      "Write a function `getGridColumns(width)` that returns 1 for widths < 640, 2 for 640..1023, 3 for 1024..1439, and 4 for >= 1440.",
+    functionName: "getGridColumns",
+    starterCode: `function getGridColumns(width) {\n  // Return 1, 2, 3, or 4 based on viewport width\n  return 1;\n}`,
+    solutionCode: `function getGridColumns(width) {\n  if (width >= 1440) return 4;\n  if (width >= 1024) return 3;\n  if (width >= 640) return 2;\n  return 1;\n}`,
+    hint: "Check breakpoints from largest (>= 1440) down to smallest (< 640).",
     tests: [
-      { name: "375px is mobile", args: [375], expected: "mobile" },
-      { name: "640px is tablet", args: [640], expected: "tablet" },
-      { name: "900px is tablet", args: [900], expected: "tablet" },
-      { name: "1280px is desktop", args: [1280], expected: "desktop" },
+      { name: "Mobile viewport (375px)", args: [375], expected: 1 },
+      { name: "Tablet viewport (768px)", args: [768], expected: 2 },
+      { name: "Laptop viewport (1280px)", args: [1280], expected: 3 },
+      { name: "Wide desktop (1600px)", args: [1600], expected: 4 },
     ],
   },
   {
-    id: "lab-readiness",
-    title: "Career Readiness Percentage Calculator",
-    difficulty: "Year 1",
-    trackId: "frontend-engineering",
-    skills: ["Arrays", "Filter", "Math Rounding"],
-    description:
-      "Write calculateReadiness(milestones) where milestones is an array of booleans (true = completed). Return the rounded integer percentage (0 to 100). Return 0 for an empty array.",
-    functionName: "calculateReadiness",
-    starterCode: `function calculateReadiness(milestones) {
-  if (!milestones || milestones.length === 0) return 0;
-  // Count completed (true) items and return Math.round((done / total) * 100)
-  return 0;
-}`,
-    hint: "Use milestones.filter(Boolean).length divided by milestones.length, multiplied by 100, then Math.round(...).",
-    solutionCode: `function calculateReadiness(milestones) {
-  if (!milestones || milestones.length === 0) return 0;
-  const done = milestones.filter(Boolean).length;
-  return Math.round((done / milestones.length) * 100);
-}`,
-    tests: [
-      { name: "Empty list returns 0", args: [[]], expected: 0 },
-      { name: "2 of 4 returns 50", args: [[true, false, true, false]], expected: 50 },
-      { name: "2 of 3 rounds to 67", args: [[true, true, false]], expected: 67 },
-      { name: "All complete returns 100", args: [[true, true, true]], expected: 100 },
-    ],
-  },
-  {
-    id: "lab-mentor-revenue",
-    title: "Mentor Net Payout Calculator",
-    difficulty: "Year 2",
+    id: "lab-skill-match",
+    title: "Career Skill Gap Calculator",
+    difficulty: "Intermediate",
     trackId: "fullstack-engineering",
-    skills: ["Array Reduce", "Objects", "Business Logic"],
+    skills: ["Arrays", "Sets", "Case-Insensitive Matching"],
     description:
-      "Write computeMentorNet(courses) where each course has { price, sales }. Compute total gross revenue, deduct a 15% platform fee, and return the net payout rounded to 2 decimal places.",
-    functionName: "computeMentorNet",
-    starterCode: `function computeMentorNet(courses) {
-  // Each course is { price: number, sales: number }
-  // Net payout = gross * 0.85, rounded to 2 decimals
-  return 0;
-}`,
-    hint: "Sum price * sales with reduce, multiply by 0.85, and wrap with Math.round(val * 100) / 100.",
-    solutionCode: `function computeMentorNet(courses) {
-  const gross = courses.reduce((sum, c) => sum + c.price * c.sales, 0);
-  return Math.round(gross * 0.85 * 100) / 100;
-}`,
+      "Write `calculateMatchPercent(requiredSkills, userSkills)` that returns the rounded percentage (0–100) of required skills present in userSkills (case-insensitive). Return 100 if requiredSkills is empty.",
+    functionName: "calculateMatchPercent",
+    starterCode: `function calculateMatchPercent(requiredSkills, userSkills) {\n  // Compare requiredSkills against userSkills (case-insensitive)\n  return 0;\n}`,
+    solutionCode: `function calculateMatchPercent(requiredSkills, userSkills) {\n  if (!requiredSkills.length) return 100;\n  const owned = new Set(userSkills.map((s) => s.toLowerCase().trim()));\n  const hits = requiredSkills.filter((r) => owned.has(r.toLowerCase().trim())).length;\n  return Math.round((hits / requiredSkills.length) * 100);\n}`,
+    hint: "Normalize both arrays to lowercase and store userSkills in a Set for O(1) lookup.",
     tests: [
       {
-        name: "Single paid course",
-        args: [[{ price: 20, sales: 5 }]],
-        expected: 85,
+        name: "Half skills matched",
+        args: [["HTML", "CSS", "React", "TypeScript"], ["html", "css"]],
+        expected: 50,
       },
       {
-        name: "Multiple courses mixed free & paid",
-        args: [[{ price: 0, sales: 12 }, { price: 40, sales: 3 }]],
-        expected: 102,
+        name: "All skills matched (mixed case)",
+        args: [["JavaScript", "Git"], ["git", "JAVASCRIPT", "CSS"]],
+        expected: 100,
       },
       {
-        name: "Empty catalog returns 0",
-        args: [[]],
+        name: "No skills matched",
+        args: [["React", "GraphQL"], ["HTML"]],
+        expected: 0,
+      },
+      {
+        name: "Empty requirements",
+        args: [[], ["HTML"]],
+        expected: 100,
+      },
+    ],
+  },
+  {
+    id: "lab-rate-limiter",
+    title: "API Sliding Window Rate Limiter",
+    difficulty: "Intermediate",
+    trackId: "backend-engineering",
+    skills: ["Backend", "Algorithms", "Security"],
+    description:
+      "Write `isRequestAllowed(timestamps, nowMs, windowMs, limit)` that counts how many request timestamps fall strictly within `(nowMs - windowMs, nowMs]` and returns true if the count is strictly less than `limit`.",
+    functionName: "isRequestAllowed",
+    starterCode: `function isRequestAllowed(timestamps, nowMs, windowMs, limit) {\n  // Filter timestamps inside the active window and compare against limit\n  return false;\n}`,
+    solutionCode: `function isRequestAllowed(timestamps, nowMs, windowMs, limit) {\n  const windowStart = nowMs - windowMs;\n  const active = timestamps.filter((t) => t > windowStart && t <= nowMs);\n  return active.length < limit;\n}`,
+    hint: "Keep timestamps where `t > nowMs - windowMs && t <= nowMs`, then check `active.length < limit`.",
+    tests: [
+      {
+        name: "Under rate limit",
+        args: [[1000, 1500], 2000, 5000, 3],
+        expected: true,
+      },
+      {
+        name: "At rate limit",
+        args: [[1000, 1500, 1900], 2000, 5000, 3],
+        expected: false,
+      },
+      {
+        name: "Expired requests ignored",
+        args: [[100, 200, 300, 5900], 6000, 1000, 2],
+        expected: true,
+      },
+    ],
+  },
+  {
+    id: "lab-cohort-retention",
+    title: "Cohort Retention Percentage Aggregator",
+    difficulty: "Intermediate",
+    trackId: "data-analytics",
+    skills: ["Data Analytics", "Retention", "Array Reduction"],
+    description:
+      "Write `computeRetentionRate(cohortUserIds, activeUserIds)` that returns the rounded percentage (0–100) of unique cohort users who appear in `activeUserIds`. Return 0 if cohortUserIds is empty.",
+    functionName: "computeRetentionRate",
+    starterCode: `function computeRetentionRate(cohortUserIds, activeUserIds) {\n  // Compute unique retained users / unique cohort size\n  return 0;\n}`,
+    solutionCode: `function computeRetentionRate(cohortUserIds, activeUserIds) {\n  const cohort = new Set(cohortUserIds);\n  if (cohort.size === 0) return 0;\n  const active = new Set(activeUserIds);\n  let retained = 0;\n  cohort.forEach((id) => { if (active.has(id)) retained += 1; });\n  return Math.round((retained / cohort.size) * 100);\n}`,
+    hint: "Deduplicate both arrays with `new Set(...)` before counting intersections.",
+    tests: [
+      {
+        name: "75% retained",
+        args: [["u1", "u2", "u3", "u4"], ["u1", "u3", "u4", "u9"]],
+        expected: 75,
+      },
+      {
+        name: "Handles duplicate IDs safely",
+        args: [["u1", "u1", "u2"], ["u1", "u1"]],
+        expected: 50,
+      },
+      {
+        name: "Empty cohort",
+        args: [[], ["u1"]],
         expected: 0,
       },
     ],
   },
   {
-    id: "lab-decision-matrix",
-    title: "Weighted Decision Matrix Scorer",
-    difficulty: "Year 3",
+    id: "lab-mentor-payout",
+    title: "Mentor 85% Net Earnings Aggregator",
+    difficulty: "Advanced",
     trackId: "critical-thinking-leadership",
-    skills: ["Systems Thinking", "Weighted Scoring", "ES6+"],
+    skills: ["Array.reduce", "Financial Precision", "Data Transformation"],
     description:
-      "Write pickBestOption(options) where each option is { name, impact, effort } (1–10). Score = impact * 2 - effort. Return the name of the highest-scoring option.",
-    functionName: "pickBestOption",
-    starterCode: `function pickBestOption(options) {
-  // Score each option: impact * 2 - effort
-  // Return the winning option's name
-  return "";
-}`,
-    hint: "Track bestOption and bestScore in a loop (or reduce) comparing o.impact * 2 - o.effort.",
-    solutionCode: `function pickBestOption(options) {
-  let best = options[0];
-  for (const opt of options) {
-    const score = opt.impact * 2 - opt.effort;
-    const bestScore = best.impact * 2 - best.effort;
-    if (score > bestScore) best = opt;
-  }
-  return best.name;
-}`,
+      "Write `computeMentorNetEarnings(sales)` where each item is `{ price, count }`. Compute total gross sales, apply an 85% Mentor revenue share, and return the result rounded to 2 decimal places.",
+    functionName: "computeMentorNetEarnings",
+    starterCode: `function computeMentorNetEarnings(sales) {\n  // Return net earnings (85% of gross) rounded to 2 decimal places\n  return 0;\n}`,
+    solutionCode: `function computeMentorNetEarnings(sales) {\n  const gross = sales.reduce((sum, item) => sum + item.price * item.count, 0);\n  return Math.round(gross * 0.85 * 100) / 100;\n}`,
+    hint: "Use Math.round(gross * 0.85 * 100) / 100 to avoid floating point drift.",
     tests: [
       {
-        name: "Picks highest weighted value",
-        args: [
-          [
-            { name: "Quick Patch", impact: 4, effort: 2 },
-            { name: "Design System", impact: 9, effort: 6 },
-            { name: "Full Rewrite", impact: 8, effort: 10 },
-          ],
-        ],
-        expected: "Design System",
+        name: "Single paid course",
+        args: [[{ price: 40, count: 10 }]],
+        expected: 340,
       },
       {
-        name: "Handles tie by preserving first option",
-        args: [
-          [
-            { name: "Option A", impact: 7, effort: 4 },
-            { name: "Option B", impact: 6, effort: 2 },
-          ],
-        ],
-        expected: "Option A",
+        name: "Multiple courses with decimals",
+        args: [[{ price: 29.99, count: 4 }, { price: 15, count: 2 }]],
+        expected: 127.47,
+      },
+      {
+        name: "No sales yet",
+        args: [[]],
+        expected: 0,
       },
     ],
   },
 ];
 
-// ---------------------------------------------------------------------------
-// 6. ACCOUNTABILITY COHORTS & STUDY GUILDS
-// ---------------------------------------------------------------------------
-export interface StudyCohortDefinition {
+// ============================================================================
+// 5. PEER STUDY COHORTS & ACCOUNTABILITY GUILDS (BLUEPRINT ONLY — ZERO FAKE DATA)
+// Live members, posts, and leaderboard standings are loaded strictly from Firestore!
+// ============================================================================
+export interface CohortSprint {
+  id: string;
+  week: string;
+  title: string;
+  deliverable: string;
+}
+
+export interface StudyCohortBlueprint {
   id: string;
   name: string;
   trackId: CareerTrackId;
-  stageLabel: string;
-  memberCount: number;
-  weeklyTheme: string;
-  sprints: { id: string; label: string; points: number }[];
-  leaderboard: { name: string; streakDays: number; xp: number }[];
-  seedPosts: { id: string; author: string; role: string; message: string; createdAt: string }[];
+  cadence: string;
+  focus: string;
+  sprints: CohortSprint[];
 }
 
-export const STUDY_COHORTS: StudyCohortDefinition[] = [
+export const COHORT_CATALOG: StudyCohortBlueprint[] = [
   {
-    id: "cohort-fe-y1",
-    name: "Year 1 Frontend Builders Guild",
+    id: "cohort-fe-2026",
+    name: "Frontend Mastery Guild",
     trackId: "frontend-engineering",
-    stageLabel: "Intern → Junior",
-    memberCount: 184,
-    weeklyTheme: "Semantic HTML, Flexbox/Grid Layouts & JS DOM Drills",
+    cadence: "Weekly UI & Architecture Sprints",
+    focus: "Intern → Intermediate Frontend Engineers building production UI craft.",
     sprints: [
-      { id: "sp-fe1-1", label: "Finish 2 course modules this week", points: 100 },
-      { id: "sp-fe1-2", label: "Pass 1 Coding Sandbox lab with 100% tests", points: 150 },
-      { id: "sp-fe1-3", label: "Share 1 portfolio progress update in guild", points: 75 },
-    ],
-    leaderboard: [
-      { name: "Tobi A.", streakDays: 14, xp: 1420 },
-      { name: "Maya L.", streakDays: 11, xp: 1290 },
-      { name: "Chidi E.", streakDays: 9, xp: 1110 },
-    ],
-    seedPosts: [
       {
-        id: "seed-1",
-        author: "Tobi A.",
-        role: "Intern Frontend · Year 1",
-        message: "Just passed the Responsive Breakpoint lab and updated my portfolio README with mobile screenshots!",
-        createdAt: "2h ago",
+        id: "sp-fe-1",
+        week: "Sprint 1",
+        title: "Semantic Accessibility Audit",
+        deliverable: "Audit a live page with keyboard navigation & ARIA landmarks.",
       },
       {
-        id: "seed-2",
-        author: "Maya L.",
-        role: "Junior Frontend · Year 1",
-        message: "Anyone pairing on the CSS Reflections test tonight? Aiming for ≥ 85%.",
-        createdAt: "5h ago",
+        id: "sp-fe-2",
+        week: "Sprint 2",
+        title: "Async State & Error Boundary Refactor",
+        deliverable: "Ship loading skeletons and retry handling on a real data screen.",
+      },
+      {
+        id: "sp-fe-3",
+        week: "Sprint 3",
+        title: "Peer PR Review Exchange",
+        deliverable: "Review a teammate's UI component and document 3 constructive improvements.",
       },
     ],
   },
   {
-    id: "cohort-fe-y2",
-    name: "Year 2 Architecture & TypeScript Squad",
-    trackId: "frontend-engineering",
-    stageLabel: "Junior → Intermediate",
-    memberCount: 112,
-    weeklyTheme: "Component State Patterns, Testing & Core Web Vitals",
+    id: "cohort-be-2026",
+    name: "Backend Systems Guild",
+    trackId: "backend-engineering",
+    cadence: "Weekly API & Database Sprints",
+    focus: "Engineers designing resilient Python APIs, SQL schemas, and auth layers.",
     sprints: [
-      { id: "sp-fe2-1", label: "Log 1 quantified performance metric at work", points: 150 },
-      { id: "sp-fe2-2", label: "Complete Year 2 Capstone architecture draft", points: 200 },
-      { id: "sp-fe2-3", label: "Review a peer's PR or capstone link", points: 100 },
-    ],
-    leaderboard: [
-      { name: "Elena R.", streakDays: 19, xp: 2180 },
-      { name: "Samir K.", streakDays: 15, xp: 1940 },
-      { name: "Ngozi O.", streakDays: 12, xp: 1760 },
-    ],
-    seedPosts: [
       {
-        id: "seed-3",
-        author: "Elena R.",
-        role: "Frontend Engineer · Year 2",
-        message: "Cut our checkout bundle by 24% using route-level code splitting—logged it in my Work Experience timeline.",
-        createdAt: "3h ago",
+        id: "sp-be-1",
+        week: "Sprint 1",
+        title: "API Contract & Validation Hardening",
+        deliverable: "Add strict request validation and consistent error payloads to an endpoint.",
+      },
+      {
+        id: "sp-be-2",
+        week: "Sprint 2",
+        title: "SQL Query Plan Optimization",
+        deliverable: "Profile a slow query and document before/after index latency.",
+      },
+      {
+        id: "sp-be-3",
+        week: "Sprint 3",
+        title: "Idempotent Write Endpoint",
+        deliverable: "Implement safe retry handling with automated integration tests.",
       },
     ],
   },
   {
-    id: "cohort-mentor-summit",
-    name: "Year 3 Systems & Grand Mentor Circle",
+    id: "cohort-fs-2026",
+    name: "Full-Stack Builders Guild",
+    trackId: "fullstack-engineering",
+    cadence: "Bi-Weekly End-to-End Ship Sprints",
+    focus: "Developers connecting clean UI, APIs, databases, and cloud deployments.",
+    sprints: [
+      {
+        id: "sp-fs-1",
+        week: "Sprint 1",
+        title: "Auth & Role-Based Rules Review",
+        deliverable: "Verify server-side ownership rules across all write endpoints.",
+      },
+      {
+        id: "sp-fs-2",
+        week: "Sprint 2",
+        title: "End-to-End Feature Delivery",
+        deliverable: "Ship one complete DB → API → UI feature with error states.",
+      },
+    ],
+  },
+  {
+    id: "cohort-pd-2026",
+    name: "Product Design & Systems Circle",
+    trackId: "product-design",
+    cadence: "Weekly Design Critique & Research Sprints",
+    focus: "UI/UX designers building scalable design systems and user-tested flows.",
+    sprints: [
+      {
+        id: "sp-pd-1",
+        week: "Sprint 1",
+        title: "Usability Synthesis Sprint",
+        deliverable: "Summarize 3 user friction points with redesign hypotheses.",
+      },
+      {
+        id: "sp-pd-2",
+        week: "Sprint 2",
+        title: "Design Token Audit",
+        deliverable: "Standardize spacing, typography, and WCAG AA contrast tokens.",
+      },
+    ],
+  },
+  {
+    id: "cohort-da-2026",
+    name: "Data & SQL Analytics Guild",
+    trackId: "data-analytics",
+    cadence: "Weekly SQL & Metric Storytelling Sprints",
+    focus: "Analysts turning SQL cohorts and funnels into executive decisions.",
+    sprints: [
+      {
+        id: "sp-da-1",
+        week: "Sprint 1",
+        title: "Retention Cohort Query",
+        deliverable: "Write a clean CTE-based retention query and explain key drop-offs.",
+      },
+      {
+        id: "sp-da-2",
+        week: "Sprint 2",
+        title: "Executive Metric Brief",
+        deliverable: "Translate raw metrics into 3 prioritized product recommendations.",
+      },
+    ],
+  },
+  {
+    id: "cohort-cd-2026",
+    name: "Cloud & DevOps Reliability Guild",
+    trackId: "cloud-devops",
+    cadence: "Weekly Automation & SRE Sprints",
+    focus: "Engineers automating Docker builds, CI/CD gates, and observability.",
+    sprints: [
+      {
+        id: "sp-cd-1",
+        week: "Sprint 1",
+        title: "Multi-Stage Container Optimization",
+        deliverable: "Reduce container image size and document security improvements.",
+      },
+      {
+        id: "sp-cd-2",
+        week: "Sprint 2",
+        title: "Blameless Postmortem Drill",
+        deliverable: "Draft a structured incident timeline, root cause, and prevention actions.",
+      },
+    ],
+  },
+  {
+    id: "cohort-cs-2026",
+    name: "Cybersecurity Defense Guild",
+    trackId: "cybersecurity",
+    cadence: "Weekly Threat Modeling & AppSec Sprints",
+    focus: "Security practitioners hardening APIs, auth flows, and cloud borders.",
+    sprints: [
+      {
+        id: "sp-cs-1",
+        week: "Sprint 1",
+        title: "OWASP Top 10 Code Review",
+        deliverable: "Audit an API for BOLA, XSS, and secret exposure risks.",
+      },
+      {
+        id: "sp-cs-2",
+        week: "Sprint 2",
+        title: "STRIDE Threat Model",
+        deliverable: "Document threat boundaries and mitigations for a real system.",
+      },
+    ],
+  },
+  {
+    id: "cohort-ct-2026",
+    name: "Strategic Leaders & Mentor Prep",
     trackId: "critical-thinking-leadership",
-    stageLabel: "Intermediate → Mentor",
-    memberCount: 64,
-    weeklyTheme: "RFC Writing, Bias-Free Trade-Offs & Course Creation",
+    cadence: "Weekly Case Reviews & RFC Sprints",
+    focus: "Rising leads sharpening decision memos, bias detection, and mentorship.",
     sprints: [
-      { id: "sp-m3-1", label: "Complete Critical Thinking Reflections (≥ 70%)", points: 150 },
-      { id: "sp-m3-2", label: "Outline a 3-minute Mentor pitch script", points: 150 },
-      { id: "sp-m3-3", label: "Complete Quarterly Promotion Check-In", points: 100 },
-    ],
-    leaderboard: [
-      { name: "David N.", streakDays: 24, xp: 3120 },
-      { name: "Priya S.", streakDays: 18, xp: 2890 },
-    ],
-    seedPosts: [
       {
-        id: "seed-4",
-        author: "David N.",
-        role: "Senior Engineer · Mentor Candidate",
-        message: "Drafting my first Year 2 React Architecture course for Knowledge City—happy to swap pitch video feedback!",
-        createdAt: "1d ago",
+        id: "sp-ct-1",
+        week: "Sprint 1",
+        title: "One-Page Decision RFC",
+        deliverable: "Write a structured trade-off memo with clear success metrics.",
+      },
+      {
+        id: "sp-ct-2",
+        week: "Sprint 2",
+        title: "Mentorship Lesson Outline",
+        deliverable: "Draft a 4-module curriculum blueprint for Knowledge City Mentor Studio.",
       },
     ],
   },
 ];
 
-// ---------------------------------------------------------------------------
-// 7. SAMPLE JOB DESCRIPTIONS & SKILL EXTRACTION TAXONOMY FOR JOB GAP MATCHER
-// ---------------------------------------------------------------------------
-export const SAMPLE_JOB_DESCRIPTIONS = [
-  {
-    id: "jd-fe-mid",
-    title: "Intermediate Frontend Engineer",
-    company: "NovaPay Fintech",
-    text: "We are hiring an Intermediate Frontend Engineer with strong HTML5, CSS Grid, Flexbox, JavaScript ES6+, TypeScript, React, Accessibility, Git, Automated Testing, Web Performance, API Integration, and Critical Thinking for architectural trade-offs.",
-  },
-  {
-    id: "jd-fs-jr",
-    title: "Junior Full-Stack Developer",
-    company: "CloudLedger",
-    text: "Looking for a Full-Stack Developer skilled in HTML, CSS, JavaScript, Node.js, REST APIs, Database Design, Authentication, Git, Testing, and Problem Solving.",
-  },
-  {
-    id: "jd-pd-mid",
-    title: "Intermediate Product Designer",
-    company: "Forma Labs",
-    text: "Seeking a Product Designer experienced in UI Systems, Design Systems, Accessibility, Prototyping, Usability Testing, HTML & CSS Literacy, Critical Thinking, and Product Strategy.",
-  },
-];
-
-export const SKILL_TAXONOMY: { label: string; patterns: string[]; courseId?: string }[] = [
-  { label: "Semantic HTML5", patterns: ["html", "html5", "semantic"], courseId: "html-css" },
-  { label: "CSS Grid & Flexbox", patterns: ["css", "flexbox", "grid", "responsive"], courseId: "html-css" },
-  { label: "Accessibility (WCAG)", patterns: ["accessibility", "wcag", "a11y"], courseId: "html-css" },
-  { label: "JavaScript ES6+", patterns: ["javascript", "es6", "dom", "js"], courseId: "javascript" },
-  { label: "TypeScript", patterns: ["typescript", "ts"], courseId: "javascript" },
-  { label: "React / Component Architecture", patterns: ["react", "component", "hooks", "frontend"], courseId: "javascript" },
-  { label: "API Integration & REST", patterns: ["api", "rest", "http", "json", "node"], courseId: "javascript" },
-  { label: "Automated Testing", patterns: ["testing", "unit test", "jest", "qa"], courseId: "javascript" },
-  { label: "Web Performance", patterns: ["performance", "vitals", "optimization"], courseId: "html-css" },
-  { label: "Git & Code Reviews", patterns: ["git", "github", "code review", "pr"], courseId: "javascript" },
-  { label: "Database & Auth", patterns: ["database", "sql", "firestore", "auth", "authentication"], courseId: "javascript" },
-  { label: "Design Systems & UI", patterns: ["design system", "ui", "ux", "prototyping", "usability"], courseId: "html-css" },
-  { label: "Critical Thinking & Architecture", patterns: ["critical thinking", "trade-off", "architecture", "problem solving", "strategy", "leadership"], courseId: "critical-thinking" },
+// ============================================================================
+// 6. EXPANDED SKILL TAXONOMY FOR REAL JOB GAP MATCHING (ALL 8 TECH FIELDS)
+// ============================================================================
+export const SKILL_TAXONOMY: {
+  skill: string;
+  keywords: string[];
+  courseId?: string;
+}[] = [
+  { skill: "Semantic HTML5", keywords: ["html", "html5", "semantic"], courseId: "html-css" },
+  { skill: "Responsive CSS / Grid / Flexbox", keywords: ["css", "flexbox", "grid", "responsive", "tailwind"], courseId: "html-css" },
+  { skill: "Web Accessibility (WCAG / A11y)", keywords: ["accessibility", "a11y", "wcag", "aria"], courseId: "html-css" },
+  { skill: "JavaScript (ES6+)", keywords: ["javascript", "es6", "js", "ecmascript"], courseId: "javascript" },
+  { skill: "DOM & Async APIs", keywords: ["dom", "rest", "api", "async", "fetch", "promise"], courseId: "javascript" },
+  { skill: "React / Component Architecture", keywords: ["react", "component", "hooks", "redux", "next.js", "vue", "angular"], courseId: "javascript" },
+  { skill: "TypeScript", keywords: ["typescript", "ts", "static typing"], courseId: "javascript" },
+  { skill: "Python & Backend APIs", keywords: ["python", "django", "fastapi", "flask", "backend", "express", "node.js", "rest api"], courseId: "python-backend" },
+  { skill: "Relational Databases & SQL", keywords: ["sql", "postgres", "postgresql", "mysql", "database", "schema", "joins", "cohort"], courseId: "data-analytics-sql" },
+  { skill: "Data Analytics & Product Metrics", keywords: ["analytics", "kpi", "dashboard", "funnel", "retention", "bi", "tableau", "looker"], courseId: "data-analytics-sql" },
+  { skill: "UI/UX Design & Prototyping", keywords: ["ui/ux", "ux", "figma", "wireframe", "prototype", "usability", "user research"], courseId: "ui-ux-design" },
+  { skill: "Design Systems & Tokens", keywords: ["design system", "tokens", "storybook", "component library"], courseId: "ui-ux-design" },
+  { skill: "Linux, Docker & Containers", keywords: ["docker", "container", "linux", "kubernetes", "k8s", "helm"], courseId: "cloud-devops" },
+  { skill: "Cloud Architecture & CI/CD", keywords: ["aws", "gcp", "azure", "cloud", "ci/cd", "github actions", "terraform", "devops", "observability"], courseId: "cloud-devops" },
+  { skill: "Cybersecurity & OWASP Defense", keywords: ["security", "owasp", "xss", "csrf", "threat model", "appsec", "encryption", "tls", "auth"], courseId: "cybersecurity" },
+  { skill: "Automated Testing", keywords: ["jest", "cypress", "playwright", "pytest", "unit test", "testing", "tdd"], courseId: "javascript" },
+  { skill: "Performance & Core Web Vitals", keywords: ["performance", "core web vitals", "lighthouse", "lcp", "cls", "optimization", "caching"], courseId: "html-css" },
+  { skill: "Critical Thinking & Technical RFCs", keywords: ["rfc", "trade-off", "decision", "architecture", "critical thinking", "problem solving", "strategy"], courseId: "critical-thinking" },
+  { skill: "Code Reviews & Mentorship", keywords: ["code review", "mentor", "mentorship", "leadership", "collaboration"], courseId: "critical-thinking" },
 ];

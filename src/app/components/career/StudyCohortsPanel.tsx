@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -16,78 +17,134 @@ import {
 } from "../../redux/slice/user";
 import { authService } from "../../redux/configration/auth.service";
 import {
-  STUDY_COHORTS,
-  StudyCohortDefinition,
+  COHORT_CATALOG,
+  StudyCohortBlueprint,
 } from "../../utils/Constants/careerSuiteData";
+import {
+  LiveCohortMemberRecord,
+  LiveCohortPostRecord,
+} from "../../utils/TypesAndInterface/TypesAndInterface";
+import {
+  fetchLiveCohortActivity,
+  publishCohortCheckInPost,
+  upsertCohortMemberRecord,
+} from "../../services/firebaseRepository";
+
+const POINTS_PER_SPRINT = 100;
 
 export const StudyCohortsPanel: React.FC = () => {
   const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.user);
   const memberships = user.cohortMemberships || {};
+  const userTrackId = user.careerProfile?.trackId || "frontend-engineering";
+
+  const defaultCohortForTrack = useMemo(
+    () =>
+      COHORT_CATALOG.find((c) => c.trackId === userTrackId) ||
+      COHORT_CATALOG[0],
+    [userTrackId]
+  );
 
   const [selectedCohortId, setSelectedCohortId] = useState<string>(
-    STUDY_COHORTS[0].id
+    defaultCohortForTrack.id
   );
   const [postText, setPostText] = useState("");
+  const [liveMembers, setLiveMembers] = useState<LiveCohortMemberRecord[]>([]);
+  const [livePosts, setLivePosts] = useState<LiveCohortPostRecord[]>([]);
+  const [loadingActivity, setLoadingActivity] = useState(false);
 
-  const activeCohort: StudyCohortDefinition = useMemo(
+  // Automatically focus the user's career-track guild when their track changes
+  useEffect(() => {
+    setSelectedCohortId(defaultCohortForTrack.id);
+  }, [defaultCohortForTrack.id]);
+
+  const activeCohort: StudyCohortBlueprint = useMemo(
     () =>
-      STUDY_COHORTS.find((c) => c.id === selectedCohortId) || STUDY_COHORTS[0],
-    [selectedCohortId]
+      COHORT_CATALOG.find((c) => c.id === selectedCohortId) ||
+      defaultCohortForTrack,
+    [selectedCohortId, defaultCohortForTrack]
   );
 
   const membership = memberships[activeCohort.id];
   const isJoined = Boolean(membership);
 
-  const userSprintXp = useMemo(() => {
-    if (!membership) return 0;
-    return activeCohort.sprints
-      .filter((s) => membership.completedSprintIds.includes(s.id))
-      .reduce((sum, s) => sum + s.points, 0);
-  }, [membership, activeCohort]);
-
-  const combinedLeaderboard = useMemo(() => {
-    const entries = [...activeCohort.leaderboard];
-    if (isJoined) {
-      const displayName =
-        `${user.firstName || "You"} ${
-          user.lastName ? `${user.lastName[0]}.` : ""
-        }`.trim() + " (You)";
-      entries.push({
-        name: displayName,
-        streakDays: Math.max(1, (membership?.completedSprintIds.length || 0) * 3),
-        xp: 650 + userSprintXp,
-      });
+  const loadLiveCohort = async (cohortId: string) => {
+    if (!user?.isLoggedIn) {
+      setLiveMembers([]);
+      setLivePosts([]);
+      setLoadingActivity(false);
+      return;
     }
-    return entries.sort((a, b) => b.xp - a.xp);
-  }, [activeCohort, isJoined, user, membership, userSprintXp]);
+    setLoadingActivity(true);
+    try {
+      const { members, posts } = await fetchLiveCohortActivity(cohortId);
+      setLiveMembers(members);
+      setLivePosts(posts);
+    } finally {
+      setLoadingActivity(false);
+    }
+  };
 
-  const combinedPosts = useMemo(() => {
-    const userPosts = membership?.posts || [];
-    return [...userPosts, ...activeCohort.seedPosts];
-  }, [membership, activeCohort]);
+  useEffect(() => {
+    loadLiveCohort(activeCohort.id);
+  }, [activeCohort.id, user?.isLoggedIn]);
 
-  const handleJoin = () => {
-    dispatch(joinStudyCohortState(activeCohort.id));
-    authService.syncLearningProgressToFirestore();
-    Toast.show({
-      type: "success",
-      text1: `Joined ${activeCohort.name}`,
-      text2: "Complete weekly sprints to climb the guild streak board.",
+  const completedSprintCount = membership?.completedSprintIds?.length || 0;
+  const userSprintXp = completedSprintCount * POINTS_PER_SPRINT;
+
+  const syncMemberStanding = async (nextCompletedCount: number) => {
+    if (!user.uniqueId) return;
+    const displayName =
+      `${user.firstName || "Member"} ${user.lastName || ""}`.trim() || "Member";
+    const role =
+      user.careerProfile?.currentRoleTitle || user.role || "Member";
+
+    const memberRecord: LiveCohortMemberRecord = {
+      uid: user.uniqueId,
+      name: displayName,
+      role,
+      completedSprints: nextCompletedCount,
+      xp: nextCompletedCount * POINTS_PER_SPRINT,
+      updatedAt: new Date().toISOString(),
+    };
+
+    await upsertCohortMemberRecord(activeCohort.id, memberRecord);
+    setLiveMembers((prev) => {
+      const others = prev.filter((m) => m.uid !== user.uniqueId);
+      return [...others, memberRecord].sort((a, b) => b.xp - a.xp);
     });
   };
 
-  const handleToggleSprint = (sprintId: string) => {
+  const handleJoin = async () => {
+    dispatch(joinStudyCohortState(activeCohort.id));
+    await syncMemberStanding(completedSprintCount);
+    await authService.syncLearningProgressToFirestore();
+    Toast.show({
+      type: "success",
+      text1: `Joined ${activeCohort.name}`,
+      text2: "Complete weekly sprints to earn real guild XP.",
+    });
+  };
+
+  const handleToggleSprint = async (sprintId: string) => {
+    const alreadyDone = Boolean(
+      membership?.completedSprintIds.includes(sprintId)
+    );
+    const nextCount = alreadyDone
+      ? Math.max(0, completedSprintCount - 1)
+      : completedSprintCount + 1;
+
     if (!isJoined) {
       dispatch(joinStudyCohortState(activeCohort.id));
     }
     dispatch(
       toggleCohortSprintState({ cohortId: activeCohort.id, sprintId })
     );
-    authService.syncLearningProgressToFirestore();
+    await syncMemberStanding(nextCount);
+    await authService.syncLearningProgressToFirestore();
   };
 
-  const handleSubmitPost = () => {
+  const handleSubmitPost = async () => {
     const clean = postText.trim();
     if (clean.length < 6) {
       Toast.show({
@@ -99,31 +156,54 @@ export const StudyCohortsPanel: React.FC = () => {
     }
     if (!isJoined) {
       dispatch(joinStudyCohortState(activeCohort.id));
+      await syncMemberStanding(completedSprintCount);
     }
+
     const author =
       `${user.firstName || "Knowledge City"} ${user.lastName || "Member"}`.trim();
     const role = user.careerProfile?.currentRoleTitle || user.role || "Member";
+    const nowIso = new Date().toISOString();
+    const postId = `post-${Date.now()}`;
+
+    const livePost: LiveCohortPostRecord = {
+      id: postId,
+      uid: user.uniqueId || "member",
+      author,
+      role,
+      message: clean,
+      createdAt: nowIso,
+    };
 
     dispatch(
       addCohortPostState({
         cohortId: activeCohort.id,
         post: {
-          id: `post-${Date.now()}`,
+          id: postId,
           author,
           role,
           message: clean,
-          createdAt: "Just now",
+          createdAt: nowIso,
         },
       })
     );
-    authService.syncLearningProgressToFirestore();
+
+    setLivePosts((prev) => [livePost, ...prev]);
     setPostText("");
+
+    await publishCohortCheckInPost(activeCohort.id, livePost);
+    await authService.syncLearningProgressToFirestore();
 
     Toast.show({
       type: "success",
       text1: "Check-In Posted",
-      text2: "Your update is live in the cohort feed.",
+      text2: "Your update is synced to your guild feed.",
     });
+  };
+
+  const formatPostDate = (raw: string) => {
+    const parsed = new Date(raw);
+    if (Number.isNaN(parsed.getTime())) return raw;
+    return parsed.toLocaleDateString();
   };
 
   return (
@@ -139,39 +219,30 @@ export const StudyCohortsPanel: React.FC = () => {
       </View>
 
       <Text style={styles.subtitle}>
-        Stay consistent on your multi-year pathway by joining peers at your
-        exact stage, completing weekly sprints, and sharing public check-ins.
+        Stay consistent on your multi-year pathway by joining peers in your
+        career field, completing real sprints, and sharing public check-ins.
       </Text>
 
-      {/* Cohort Switcher */}
-      <View style={styles.cohortTabs}>
-        {STUDY_COHORTS.map((c) => {
+      {/* Horizontal Guild Switcher across all 8 career tracks */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ marginBottom: 14 }}
+        contentContainerStyle={{ gap: 8, paddingRight: 8 }}
+      >
+        {COHORT_CATALOG.map((c) => {
           const active = c.id === activeCohort.id;
           const joined = Boolean(memberships[c.id]);
+          const isMyTrack = c.trackId === userTrackId;
           return (
             <TouchableOpacity
               key={c.id}
-              style={[styles.cohortTab, active && styles.cohortTabActive]}
+              style={[styles.cohortPill, active && styles.cohortPillActive]}
               onPress={() => setSelectedCohortId(c.id)}
             >
-              <View style={styles.cohortTabTop}>
-                <Text
-                  style={[
-                    styles.cohortStage,
-                    active && { color: "#A7F3D0" },
-                  ]}
-                >
-                  {c.stageLabel}
-                </Text>
-                {joined && (
-                  <View style={styles.joinedDot}>
-                    <Text style={styles.joinedDotText}>Joined</Text>
-                  </View>
-                )}
-              </View>
               <Text
                 style={[
-                  styles.cohortName,
+                  styles.cohortPillTitle,
                   active && { color: "#FFFFFF" },
                 ]}
               >
@@ -179,23 +250,25 @@ export const StudyCohortsPanel: React.FC = () => {
               </Text>
               <Text
                 style={[
-                  styles.cohortMembers,
-                  active && { color: "#CBD5E1" },
+                  styles.cohortPillMeta,
+                  active && { color: "#A7F3D0" },
                 ]}
               >
-                {c.memberCount + (joined ? 1 : 0)} active members
+                {joined ? "Joined" : isMyTrack ? "Your Track" : `${c.sprints.length} Sprints`}
               </Text>
             </TouchableOpacity>
           );
         })}
-      </View>
+      </ScrollView>
 
       {/* Active Cohort Details */}
       <View style={styles.cohortBody}>
         <View style={styles.themeBanner}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.themeLabel}>THIS WEEK&apos;S FOCUS</Text>
-            <Text style={styles.themeValue}>{activeCohort.weeklyTheme}</Text>
+            <Text style={styles.themeLabel}>
+              {activeCohort.cadence.toUpperCase()}
+            </Text>
+            <Text style={styles.themeValue}>{activeCohort.focus}</Text>
           </View>
           {!isJoined ? (
             <TouchableOpacity style={styles.joinBtn} onPress={handleJoin}>
@@ -203,13 +276,13 @@ export const StudyCohortsPanel: React.FC = () => {
             </TouchableOpacity>
           ) : (
             <View style={styles.xpBadge}>
-              <Text style={styles.xpBadgeText}>+{userSprintXp} XP</Text>
+              <Text style={styles.xpBadgeText}>{userSprintXp} XP</Text>
             </View>
           )}
         </View>
 
         {/* Weekly Sprints */}
-        <Text style={styles.sectionTitle}>Weekly Accountability Sprints</Text>
+        <Text style={styles.sectionTitle}>Structured Accountability Sprints</Text>
         <View style={styles.sprintList}>
           {activeCohort.sprints.map((sprint) => {
             const done = Boolean(
@@ -226,75 +299,104 @@ export const StudyCohortsPanel: React.FC = () => {
                   size={20}
                   color={done ? "#059669" : "#64748B"}
                 />
-                <Text
-                  style={[styles.sprintLabel, done && styles.sprintLabelDone]}
-                >
-                  {sprint.label}
-                </Text>
+                <View style={{ flex: 1 }}>
+                  <Text
+                    style={[styles.sprintLabel, done && styles.sprintLabelDone]}
+                  >
+                    {sprint.week}: {sprint.title}
+                  </Text>
+                  <Text style={styles.sprintDeliverable}>
+                    {sprint.deliverable}
+                  </Text>
+                </View>
                 <View style={styles.ptsPill}>
-                  <Text style={styles.ptsPillText}>+{sprint.points} XP</Text>
+                  <Text style={styles.ptsPillText}>+{POINTS_PER_SPRINT} XP</Text>
                 </View>
               </TouchableOpacity>
             );
           })}
         </View>
 
-        {/* Leaderboard */}
-        <Text style={styles.sectionTitle}>Guild Streak Leaderboard</Text>
+        {/* Live Guild Leaderboard from Firestore */}
+        <Text style={styles.sectionTitle}>
+          Live Guild Members ({liveMembers.length})
+        </Text>
         <View style={styles.boardBox}>
-          {combinedLeaderboard.map((entry, idx) => (
-            <View key={`${entry.name}-${idx}`} style={styles.boardRow}>
-              <View
-                style={[
-                  styles.rankCircle,
-                  idx === 0 && { backgroundColor: "#FEF3C7" },
-                ]}
-              >
-                <Text
+          {loadingActivity ? (
+            <Text style={styles.emptyStateText}>Loading guild standings...</Text>
+          ) : liveMembers.length === 0 ? (
+            <Text style={styles.emptyStateText}>
+              No members have logged sprints in this guild yet. Join and complete
+              Sprint 1 to claim #1!
+            </Text>
+          ) : (
+            liveMembers.map((entry, idx) => (
+              <View key={entry.uid} style={styles.boardRow}>
+                <View
                   style={[
-                    styles.rankNum,
-                    idx === 0 && { color: "#B45309" },
+                    styles.rankCircle,
+                    idx === 0 && { backgroundColor: "#FEF3C7" },
                   ]}
                 >
-                  #{idx + 1}
-                </Text>
+                  <Text
+                    style={[
+                      styles.rankNum,
+                      idx === 0 && { color: "#B45309" },
+                    ]}
+                  >
+                    #{idx + 1}
+                  </Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.boardName}>
+                    {entry.name}
+                    {entry.uid === user.uniqueId ? " (You)" : ""}
+                  </Text>
+                  <Text style={styles.boardRole}>{entry.role}</Text>
+                </View>
+                <Text style={styles.boardXp}>{entry.xp} XP</Text>
               </View>
-              <Text style={styles.boardName}>{entry.name}</Text>
-              <Text style={styles.boardStreak}>🔥 {entry.streakDays}d</Text>
-              <Text style={styles.boardXp}>{entry.xp} XP</Text>
-            </View>
-          ))}
+            ))
+          )}
         </View>
 
-        {/* Discussion Composer & Feed */}
-        <Text style={styles.sectionTitle}>Cohort Check-In Feed</Text>
+        {/* Discussion Composer & Live Feed */}
+        <Text style={styles.sectionTitle}>Guild Check-In Feed</Text>
         <View style={styles.composerRow}>
           <TextInput
             style={styles.composerInput}
             value={postText}
             onChangeText={(txt: string) => setPostText(txt)}
-            placeholder="Share a win, ask for PR feedback, or log today's study session..."
+            placeholder="Share a win, ask for code review, or log today's sprint..."
             placeholderTextColor="#94A3B8"
           />
-          <TouchableOpacity
-            style={styles.postBtn}
-            onPress={handleSubmitPost}
-          >
+          <TouchableOpacity style={styles.postBtn} onPress={handleSubmitPost}>
             <Ionicons name="send" size={16} color="#FFFFFF" />
           </TouchableOpacity>
         </View>
 
         <View style={styles.feedList}>
-          {combinedPosts.map((post) => (
-            <View key={post.id} style={styles.postCard}>
-              <View style={styles.postTop}>
-                <Text style={styles.postAuthor}>{post.author}</Text>
-                <Text style={styles.postTime}>{post.createdAt}</Text>
-              </View>
-              <Text style={styles.postRole}>{post.role}</Text>
-              <Text style={styles.postMessage}>{post.message}</Text>
+          {livePosts.length === 0 ? (
+            <View style={styles.emptyFeedBox}>
+              <Text style={styles.emptyStateText}>
+                No check-ins posted in {activeCohort.name} yet. Be the first to
+                share your progress!
+              </Text>
             </View>
-          ))}
+          ) : (
+            livePosts.map((post) => (
+              <View key={post.id} style={styles.postCard}>
+                <View style={styles.postTop}>
+                  <Text style={styles.postAuthor}>{post.author}</Text>
+                  <Text style={styles.postTime}>
+                    {formatPostDate(post.createdAt)}
+                  </Text>
+                </View>
+                <Text style={styles.postRole}>{post.role}</Text>
+                <Text style={styles.postMessage}>{post.message}</Text>
+              </View>
+            ))
+          )}
         </View>
       </View>
     </View>
@@ -342,51 +444,28 @@ const styles = StyleSheet.create({
     color: "#475569",
     marginBottom: 12,
   },
-  cohortTabs: {
-    gap: 8,
-    marginBottom: 14,
-  },
-  cohortTab: {
+  cohortPill: {
     backgroundColor: "#F8FAFC",
     borderRadius: 12,
-    padding: 12,
+    paddingHorizontal: 13,
+    paddingVertical: 10,
     borderWidth: 1,
     borderColor: "#E2E8F0",
+    minWidth: 168,
   },
-  cohortTabActive: {
+  cohortPillActive: {
     backgroundColor: "#064E3B",
     borderColor: "#064E3B",
   },
-  cohortTabTop: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 3,
-  },
-  cohortStage: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: "#059669",
-  },
-  joinedDot: {
-    backgroundColor: "#10B981",
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 999,
-  },
-  joinedDotText: {
-    fontSize: 10,
-    fontWeight: "800",
-    color: "#FFFFFF",
-  },
-  cohortName: {
-    fontSize: 14.5,
+  cohortPillTitle: {
+    fontSize: 13,
     fontWeight: "800",
     color: "#0F172A",
   },
-  cohortMembers: {
-    fontSize: 11.5,
-    color: "#64748B",
+  cohortPillMeta: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: "#059669",
     marginTop: 2,
   },
   cohortBody: {
@@ -409,10 +488,11 @@ const styles = StyleSheet.create({
     letterSpacing: 0.6,
   },
   themeValue: {
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: "700",
     color: "#064E3B",
     marginTop: 2,
+    lineHeight: 18,
   },
   joinBtn: {
     backgroundColor: "#059669",
@@ -460,14 +540,18 @@ const styles = StyleSheet.create({
     borderColor: "#A7F3D0",
   },
   sprintLabel: {
-    flex: 1,
     fontSize: 12.5,
-    fontWeight: "600",
+    fontWeight: "800",
     color: "#1E293B",
   },
   sprintLabelDone: {
     color: "#065F46",
     textDecorationLine: "line-through",
+  },
+  sprintDeliverable: {
+    fontSize: 11.5,
+    color: "#64748B",
+    marginTop: 2,
   },
   ptsPill: {
     backgroundColor: "#FFFFFF",
@@ -485,10 +569,15 @@ const styles = StyleSheet.create({
   boardBox: {
     backgroundColor: "#F8FAFC",
     borderRadius: 12,
-    padding: 10,
+    padding: 12,
     borderWidth: 1,
     borderColor: "#E2E8F0",
     gap: 8,
+  },
+  emptyStateText: {
+    fontSize: 12.5,
+    color: "#64748B",
+    lineHeight: 18,
   },
   boardRow: {
     flexDirection: "row",
@@ -509,15 +598,13 @@ const styles = StyleSheet.create({
     color: "#334155",
   },
   boardName: {
-    flex: 1,
     fontSize: 13,
     fontWeight: "700",
     color: "#0F172A",
   },
-  boardStreak: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: "#EA580C",
+  boardRole: {
+    fontSize: 11,
+    color: "#64748B",
   },
   boardXp: {
     fontSize: 12,
@@ -552,6 +639,13 @@ const styles = StyleSheet.create({
   },
   feedList: {
     gap: 8,
+  },
+  emptyFeedBox: {
+    backgroundColor: "#F8FAFC",
+    borderRadius: 11,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
   },
   postCard: {
     backgroundColor: "#F8FAFC",

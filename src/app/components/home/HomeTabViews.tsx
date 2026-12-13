@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -7,12 +7,17 @@ import {
   ScrollView,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { UserType } from "../../utils/TypesAndInterface/TypesAndInterface";
-import { authService } from "../../redux/configration/auth.service";
 import {
-  MENTOR_DIRECTORY,
-  STUDY_COHORTS,
-} from "../../utils/Constants/careerSuiteData";
+  PublicMentorDirectoryRecord,
+  UserType,
+} from "../../utils/TypesAndInterface/TypesAndInterface";
+import { authService } from "../../redux/configration/auth.service";
+import { COHORT_CATALOG } from "../../utils/Constants/careerSuiteData";
+import {
+  computePersonalizedLearningPlan,
+  TrackCourseProgressItem,
+} from "../../utils/Constants/careerPathways";
+import { fetchVerifiedMentorsFromFirestore } from "../../services/firebaseRepository";
 
 interface SharedTabProps {
   user: UserType;
@@ -37,7 +42,7 @@ const getInitials = (user: UserType): string => {
 };
 
 // ============================================================================
-// 1. LEARNING TAB VIEW
+// 1. LEARNING TAB VIEW (CAREER-CHOICE-DRIVEN STRUCTURED CURRICULUM)
 // ============================================================================
 export const LearningTabView: React.FC<SharedTabProps> = ({
   user,
@@ -47,15 +52,36 @@ export const LearningTabView: React.FC<SharedTabProps> = ({
   navigation,
   navigateProtected,
 }) => {
-  const [selectedCategory, setSelectedCategory] = useState<string>("All");
+  const plan = useMemo(
+    () => computePersonalizedLearningPlan(user, courses),
+    [user, courses]
+  );
 
-  const categories = ["All", "Engineering", "Design & Data", "Cloud & Security"];
+  const [selectedView, setSelectedView] = useState<string>(
+    isAuthenticated ? "My Track" : "All"
+  );
 
-  const filteredCourses = useMemo(() => {
-    if (selectedCategory === "All") return courses;
+  useEffect(() => {
+    if (isAuthenticated && selectedView === "All") {
+      setSelectedView("My Track");
+    }
+  }, [isAuthenticated]);
+
+  const categories = isAuthenticated
+    ? ["My Track", "All", "Engineering", "Design & Data", "Cloud & Security"]
+    : ["All", "Engineering", "Design & Data", "Cloud & Security"];
+
+  const completedMap = user?.completedModules || {};
+  const totalCompletedModules = Object.values(completedMap).reduce(
+    (sum: number, arr: any) => sum + (Array.isArray(arr) ? arr.length : 0),
+    0
+  );
+
+  const filteredCatalogCourses = useMemo(() => {
+    if (selectedView === "All" || selectedView === "My Track") return courses;
     return courses.filter((c) => {
       const text = `${c.title} ${c.description} ${(c.pathwayTracks || []).join(" ")}`.toLowerCase();
-      if (selectedCategory === "Engineering") {
+      if (selectedView === "Engineering") {
         return (
           text.includes("html") ||
           text.includes("javascript") ||
@@ -64,7 +90,7 @@ export const LearningTabView: React.FC<SharedTabProps> = ({
           text.includes("frontend")
         );
       }
-      if (selectedCategory === "Design & Data") {
+      if (selectedView === "Design & Data") {
         return (
           text.includes("ui/ux") ||
           text.includes("design") ||
@@ -73,7 +99,7 @@ export const LearningTabView: React.FC<SharedTabProps> = ({
           text.includes("critical")
         );
       }
-      if (selectedCategory === "Cloud & Security") {
+      if (selectedView === "Cloud & Security") {
         return (
           text.includes("cloud") ||
           text.includes("devops") ||
@@ -83,38 +109,123 @@ export const LearningTabView: React.FC<SharedTabProps> = ({
       }
       return true;
     });
-  }, [courses, selectedCategory]);
+  }, [courses, selectedView]);
 
-  const completedMap = user?.completedModules || {};
-  const totalCompletedModules = Object.values(completedMap).reduce(
-    (sum: number, arr: any) => sum + (Array.isArray(arr) ? arr.length : 0),
-    0
-  );
-  const completedCoursesCount = courses.filter((c) => {
-    const done = (completedMap[c.id] || []).length;
-    return c.modules?.length > 0 && done >= c.modules.length;
-  }).length;
+  const renderTrackCourseItem = (item: TrackCourseProgressItem) => {
+    const { course } = item;
+    const isPaid = typeof course.price === "number" && course.price > 0;
+
+    return (
+      <TouchableOpacity
+        key={course.id}
+        style={styles.courseListCard}
+        onPress={() =>
+          navigateProtected("CourseDescription", course.title, { course })
+        }
+      >
+        <View
+          style={[
+            styles.courseColorTile,
+            { backgroundColor: course.color || "#EFF6FF" },
+          ]}
+        >
+          <Text style={styles.stageTileText}>Y{item.stageYear}</Text>
+        </View>
+
+        <View style={{ flex: 1 }}>
+          <View style={styles.courseListTop}>
+            <Text style={styles.courseListTitle} numberOfLines={1}>
+              {course.title}
+            </Text>
+            <Text style={styles.coursePriceText}>
+              {isPaid ? `$${(course.price || 0).toFixed(2)}` : "Free"}
+            </Text>
+          </View>
+
+          <Text style={styles.courseListMeta} numberOfLines={1}>
+            {item.isCore ? "Core Track" : "Elective"} · Year {item.stageYear} ·{" "}
+            {item.completedModulesCount}/{item.totalModulesCount} modules
+            {item.remainingHours > 0 ? ` · ~${item.remainingHours}h left` : " · Completed"}
+          </Text>
+
+          {isAuthenticated && item.totalModulesCount > 0 ? (
+            <View style={styles.miniProgressWrap}>
+              <View style={styles.miniProgressTrack}>
+                <View
+                  style={[
+                    styles.miniProgressFill,
+                    item.isCompleted && { backgroundColor: "#16A34A" },
+                    { width: `${item.progressPct}%` as any },
+                  ]}
+                />
+              </View>
+              <Text style={styles.miniProgressLabel}>{item.progressPct}%</Text>
+            </View>
+          ) : null}
+
+          {item.nextModuleTitle && isAuthenticated ? (
+            <Text style={styles.nextModuleHint} numberOfLines={1}>
+              Next: {item.nextModuleTitle}
+            </Text>
+          ) : null}
+        </View>
+      </TouchableOpacity>
+    );
+  };
 
   return (
     <View style={styles.tabWrap}>
-      {/* LEARNING SUMMARY BANNER */}
+      {/* PERSONALIZED LEARNING HERO */}
       <View style={styles.darkBanner}>
-        <Text style={styles.bannerEyebrow}>Learning Studio</Text>
+        <View style={styles.bannerTopRow}>
+          <Text style={styles.bannerEyebrow}>
+            {isAuthenticated
+              ? `CURRICULUM · ${plan.track.name.toUpperCase()}`
+              : "KNOWLEDGE CITY LEARNING STUDIO"}
+          </Text>
+          {isAuthenticated && (
+            <TouchableOpacity
+              style={styles.switchFieldBtn}
+              onPress={() => navigation.navigate("ProfileScreen")}
+            >
+              <Ionicons name="swap-horizontal" size={13} color="#93C5FD" />
+              <Text style={styles.switchFieldText}>Change Field</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+
         <Text style={styles.bannerTitle}>
-          Build verifiable mastery across {courses.length} tech tracks
+          {isAuthenticated
+            ? `${plan.coreCompletionPct}% of ${plan.track.shortName} Core Mastered`
+            : `Build verifiable mastery across ${courses.length} tech tracks`}
         </Text>
         <Text style={styles.bannerSub}>
           {isAuthenticated
-            ? `${totalCompletedModules} modules completed · ${completedCoursesCount} courses finished · ${(user.passedTests || []).length} reflections passed`
-            : "Sign in to start lessons, track module progress, and earn certificates."}
+            ? plan.estimatedHoursRemaining > 0
+              ? `${plan.coreCompletedModules}/${plan.coreTotalModules} core modules done · ~${plan.estimatedHoursRemaining} hrs left (~${plan.estimatedWeeksToCompleteCore} wks at ${plan.weeklyStudyGoalHours} hrs/wk)`
+              : `Core track modules complete! ${totalCompletedModules} total modules finished across Knowledge City.`
+            : "Sign in and pick your career field to unlock a structured curriculum, pace planner, and verified mastery checks."}
         </Text>
+
+        {isAuthenticated && (
+          <View style={styles.darkProgressTrack}>
+            <View
+              style={[
+                styles.darkProgressFill,
+                { width: `${plan.coreCompletionPct}%` as any },
+              ]}
+            />
+          </View>
+        )}
 
         {!isAuthenticated ? (
           <TouchableOpacity
             style={styles.bannerPrimaryBtn}
             onPress={() => navigation.navigate("LoginScreen")}
           >
-            <Text style={styles.bannerPrimaryBtnText}>Sign In to Start Learning</Text>
+            <Text style={styles.bannerPrimaryBtnText}>
+              Sign In to Start Learning
+            </Text>
             <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />
           </TouchableOpacity>
         ) : (
@@ -122,11 +233,13 @@ export const LearningTabView: React.FC<SharedTabProps> = ({
             <TouchableOpacity
               style={[styles.bannerActionBtn, { flex: 1 }]}
               onPress={() =>
-                navigateProtected("ChallengeCentralPage", "Mind Challenges")
+                navigateProtected("CareerHubScreen", "Coding Sandbox", {
+                  initialTab: "labs",
+                })
               }
             >
-              <Ionicons name="flash-outline" size={16} color="#FFFFFF" />
-              <Text style={styles.bannerActionBtnText}>Challenges</Text>
+              <Ionicons name="terminal-outline" size={15} color="#FFFFFF" />
+              <Text style={styles.bannerActionBtnText}>Coding Labs</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.bannerActionBtn, { flex: 1 }]}
@@ -134,12 +247,62 @@ export const LearningTabView: React.FC<SharedTabProps> = ({
                 navigateProtected("ReflectionsCentralPage", "Reflections")
               }
             >
-              <Ionicons name="checkmark-done-outline" size={16} color="#FFFFFF" />
+              <Ionicons name="checkmark-done-outline" size={15} color="#FFFFFF" />
               <Text style={styles.bannerActionBtnText}>Reflections</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.bannerActionBtn, { flex: 1 }]}
+              onPress={() =>
+                navigateProtected("ChallengeCentralPage", "Mind Challenges")
+              }
+            >
+              <Ionicons name="flash-outline" size={15} color="#FFFFFF" />
+              <Text style={styles.bannerActionBtnText}>Challenges</Text>
             </TouchableOpacity>
           </View>
         )}
       </View>
+
+      {/* UP NEXT RECOMMENDED MODULE CARD */}
+      {isAuthenticated && plan.nextRecommendedItem && (
+        <TouchableOpacity
+          activeOpacity={0.88}
+          style={styles.upNextCard}
+          onPress={() =>
+            navigateProtected(
+              "CourseDescription",
+              plan.nextRecommendedItem!.course.title,
+              { course: plan.nextRecommendedItem!.course }
+            )
+          }
+        >
+          <View style={styles.upNextTop}>
+            <Text style={styles.upNextEyebrow}>
+              UP NEXT IN {plan.track.shortName.toUpperCase()} · YEAR{" "}
+              {plan.nextRecommendedItem.stageYear}
+            </Text>
+            <Text style={styles.upNextPct}>
+              {plan.nextRecommendedItem.progressPct}%
+            </Text>
+          </View>
+          <Text style={styles.upNextTitle}>
+            {plan.nextRecommendedItem.course.title}
+          </Text>
+          <Text style={styles.upNextSub} numberOfLines={2}>
+            {plan.nextRecommendedItem.nextModuleTitle
+              ? `Resume module: ${plan.nextRecommendedItem.nextModuleTitle}`
+              : "All modules finished — review lessons or take the Reflections exam."}
+          </Text>
+          <View style={styles.upNextFooter}>
+            <Text style={styles.upNextCta}>
+              {plan.nextRecommendedItem.completedModulesCount > 0
+                ? "Continue Course"
+                : "Start Core Course"}
+            </Text>
+            <Ionicons name="arrow-forward" size={15} color="#2563EB" />
+          </View>
+        </TouchableOpacity>
+      )}
 
       {/* FILTER BAR */}
       <ScrollView
@@ -149,12 +312,12 @@ export const LearningTabView: React.FC<SharedTabProps> = ({
         contentContainerStyle={{ gap: 8, paddingRight: 12 }}
       >
         {categories.map((cat) => {
-          const active = selectedCategory === cat;
+          const active = selectedView === cat;
           return (
             <TouchableOpacity
               key={cat}
               style={[styles.filterBtn, active && styles.filterBtnActive]}
-              onPress={() => setSelectedCategory(cat)}
+              onPress={() => setSelectedView(cat)}
             >
               <Text
                 style={[
@@ -162,86 +325,127 @@ export const LearningTabView: React.FC<SharedTabProps> = ({
                   active && styles.filterBtnTextActive,
                 ]}
               >
-                {cat}
+                {cat === "My Track" ? `My Track (${plan.track.shortName})` : cat}
               </Text>
             </TouchableOpacity>
           );
         })}
       </ScrollView>
 
-      {/* COURSE LIST */}
-      <View style={styles.sectionHeaderRow}>
-        <Text style={styles.sectionHeading}>
-          {selectedCategory === "All"
-            ? `All Courses (${filteredCourses.length})`
-            : `${selectedCategory} (${filteredCourses.length})`}
-        </Text>
-        <TouchableOpacity
-          onPress={() => navigateProtected("CoursesCentralPage", "All Courses")}
-        >
-          <Text style={styles.sectionLink}>Full Catalog</Text>
-        </TouchableOpacity>
-      </View>
-
-      {filteredCourses.map((course) => {
-        const doneCount = (completedMap[course.id] || []).length;
-        const totalMods = course.modules?.length || 0;
-        const pct =
-          totalMods > 0 ? Math.min(100, Math.round((doneCount / totalMods) * 100)) : 0;
-        const isPaid = typeof course.price === "number" && course.price > 0;
-
-        return (
-          <TouchableOpacity
-            key={course.id}
-            style={styles.courseListCard}
-            onPress={() =>
-              navigateProtected("CourseDescription", course.title, { course })
-            }
-          >
-            <View
-              style={[
-                styles.courseColorTile,
-                { backgroundColor: course.color || "#EFF6FF" },
-              ]}
+      {/* MY TRACK STRUCTURED VIEW VS CATEGORY VIEW */}
+      {selectedView === "My Track" && isAuthenticated ? (
+        <View>
+          <View style={styles.sectionHeaderRow}>
+            <Text style={styles.sectionHeading}>
+              Core Curriculum ({plan.coreCourses.length})
+            </Text>
+            <TouchableOpacity
+              onPress={() => navigateProtected("PathwayScreen", "Career Roadmap")}
             >
-              <Ionicons name="layers-outline" size={22} color="#1E3A8A" />
-            </View>
+              <Text style={styles.sectionLink}>View 3-Yr Roadmap</Text>
+            </TouchableOpacity>
+          </View>
 
-            <View style={{ flex: 1 }}>
-              <View style={styles.courseListTop}>
-                <Text style={styles.courseListTitle} numberOfLines={1}>
-                  {course.title}
+          {plan.coreCourses.map(renderTrackCourseItem)}
+
+          {plan.supportingCourses.length > 0 && (
+            <>
+              <View style={[styles.sectionHeaderRow, { marginTop: 14 }]}>
+                <Text style={styles.sectionHeading}>
+                  Recommended Electives ({plan.supportingCourses.length})
                 </Text>
-                <Text style={styles.coursePriceText}>
-                  {isPaid ? `$${course.price.toFixed(2)}` : "Free"}
-                </Text>
+                <TouchableOpacity onPress={() => setSelectedView("All")}>
+                  <Text style={styles.sectionLink}>Browse All</Text>
+                </TouchableOpacity>
               </View>
+              {plan.supportingCourses.map(renderTrackCourseItem)}
+            </>
+          )}
+        </View>
+      ) : (
+        <View>
+          <View style={styles.sectionHeaderRow}>
+            <Text style={styles.sectionHeading}>
+              {selectedView === "All"
+                ? `All Courses (${filteredCatalogCourses.length})`
+                : `${selectedView} (${filteredCatalogCourses.length})`}
+            </Text>
+            <TouchableOpacity
+              onPress={() =>
+                navigateProtected("CoursesCentralPage", "All Courses")
+              }
+            >
+              <Text style={styles.sectionLink}>Full Catalog</Text>
+            </TouchableOpacity>
+          </View>
 
-              <Text style={styles.courseListMeta} numberOfLines={1}>
-                {course.level} · {totalMods} Modules · {course.estimatedTime}
-              </Text>
+          {filteredCatalogCourses.map((course) => {
+            const doneCount = (completedMap[course.id] || []).length;
+            const totalMods = course.modules?.length || 0;
+            const pct =
+              totalMods > 0
+                ? Math.min(100, Math.round((doneCount / totalMods) * 100))
+                : 0;
+            const isPaid = typeof course.price === "number" && course.price > 0;
 
-              {isAuthenticated && totalMods > 0 ? (
-                <View style={styles.miniProgressWrap}>
-                  <View style={styles.miniProgressTrack}>
-                    <View
-                      style={[
-                        styles.miniProgressFill,
-                        { width: `${pct}%` as any },
-                      ]}
-                    />
-                  </View>
-                  <Text style={styles.miniProgressLabel}>{pct}%</Text>
+            return (
+              <TouchableOpacity
+                key={course.id}
+                style={styles.courseListCard}
+                onPress={() =>
+                  navigateProtected("CourseDescription", course.title, {
+                    course,
+                  })
+                }
+              >
+                <View
+                  style={[
+                    styles.courseColorTile,
+                    { backgroundColor: course.color || "#EFF6FF" },
+                  ]}
+                >
+                  <Ionicons name="layers-outline" size={22} color="#1E3A8A" />
                 </View>
-              ) : (
-                <Text style={styles.courseActionInline}>
-                  {isAuthenticated ? "Start learning →" : "Sign in to start →"}
-                </Text>
-              )}
-            </View>
-          </TouchableOpacity>
-        );
-      })}
+
+                <View style={{ flex: 1 }}>
+                  <View style={styles.courseListTop}>
+                    <Text style={styles.courseListTitle} numberOfLines={1}>
+                      {course.title}
+                    </Text>
+                    <Text style={styles.coursePriceText}>
+                      {isPaid ? `$${course.price.toFixed(2)}` : "Free"}
+                    </Text>
+                  </View>
+
+                  <Text style={styles.courseListMeta} numberOfLines={1}>
+                    {course.level} · {totalMods} Modules · {course.estimatedTime}
+                  </Text>
+
+                  {isAuthenticated && totalMods > 0 ? (
+                    <View style={styles.miniProgressWrap}>
+                      <View style={styles.miniProgressTrack}>
+                        <View
+                          style={[
+                            styles.miniProgressFill,
+                            { width: `${pct}%` as any },
+                          ]}
+                        />
+                      </View>
+                      <Text style={styles.miniProgressLabel}>{pct}%</Text>
+                    </View>
+                  ) : (
+                    <Text style={styles.courseActionInline}>
+                      {isAuthenticated
+                        ? "Start learning →"
+                        : "Sign in to start →"}
+                    </Text>
+                  )}
+                </View>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      )}
 
       {/* MENTOR STUDIO INVITE */}
       <TouchableOpacity
@@ -263,7 +467,7 @@ export const LearningTabView: React.FC<SharedTabProps> = ({
           <Text style={styles.mentorCalloutSub}>
             {isMentor
               ? "Publish structured courses and keep 85% of every enrollment."
-              : "Complete courses, reflections, or challenges to qualify as a Mentor."}
+              : "Complete courses, reflections, or challenges to qualify as a Verified Mentor."}
           </Text>
         </View>
         <Ionicons name="chevron-forward" size={18} color="#2563EB" />
@@ -273,19 +477,64 @@ export const LearningTabView: React.FC<SharedTabProps> = ({
 };
 
 // ============================================================================
-// 2. CAREER TAB VIEW
+// 2. CAREER TAB VIEW (CAREER-CHOICE COMPETENCY MATRIX + LIVE FIRESTORE DATA)
 // ============================================================================
 export const CareerTabView: React.FC<SharedTabProps> = ({
   user,
+  courses,
   pathwaySummary,
   isAuthenticated,
   navigation,
   navigateProtected,
 }) => {
+  const plan = useMemo(
+    () => computePersonalizedLearningPlan(user, courses),
+    [user, courses]
+  );
+
+  const [liveMentors, setLiveMentors] = useState<PublicMentorDirectoryRecord[]>(
+    []
+  );
+  const [loadingMentors, setLoadingMentors] = useState(false);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setLiveMentors([]);
+      setLoadingMentors(false);
+      return;
+    }
+    let active = true;
+    setLoadingMentors(true);
+    fetchVerifiedMentorsFromFirestore()
+      .then((records) => {
+        if (!active) return;
+        // Prioritize mentors matching the user's selected career track
+        const sorted = [...records].sort((a, b) => {
+          const aMatch = a.trackId === pathwaySummary.track.id ? 0 : 1;
+          const bMatch = b.trackId === pathwaySummary.track.id ? 0 : 1;
+          return aMatch - bMatch;
+        });
+        setLiveMentors(sorted);
+      })
+      .finally(() => {
+        if (active) setLoadingMentors(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, pathwaySummary.track.id]);
+
+  const trackCohort = useMemo(() => {
+    return (
+      COHORT_CATALOG.find((c) => c.trackId === pathwaySummary.track.id) ||
+      COHORT_CATALOG[0]
+    );
+  }, [pathwaySummary.track.id]);
+
   const tools = [
     {
-      title: "3-Year Pathway",
-      subtitle: `${pathwaySummary.readinessPct}% ready · Year-by-year milestones`,
+      title: `${pathwaySummary.profile.targetYears}-Year Pathway`,
+      subtitle: `${pathwaySummary.readinessPct}% ready · ${pathwaySummary.completedMilestones}/${pathwaySummary.totalMilestones} milestones complete`,
       icon: "trending-up-outline" as const,
       bg: "#EFF6FF",
       color: "#2563EB",
@@ -294,7 +543,7 @@ export const CareerTabView: React.FC<SharedTabProps> = ({
     },
     {
       title: "Career Growth Hub",
-      subtitle: "Sandbox Labs, Capstones, Resume & Diagnostics",
+      subtitle: "Diagnostics, Sandbox Labs, Capstones, Resume & Job Matcher",
       icon: "rocket-outline" as const,
       bg: "#F5F3FF",
       color: "#7C3AED",
@@ -303,7 +552,7 @@ export const CareerTabView: React.FC<SharedTabProps> = ({
     },
     {
       title: "Career Map",
-      subtitle: "Visual district progression across Year 1–3",
+      subtitle: `Visual districts for ${pathwaySummary.track.shortName}`,
       icon: "map-outline" as const,
       bg: "#ECFDF5",
       color: "#059669",
@@ -312,7 +561,7 @@ export const CareerTabView: React.FC<SharedTabProps> = ({
     },
     {
       title: "Become a Mentor",
-      subtitle: "Qualification tracker, KYC & 85% payout",
+      subtitle: "Qualification tracker, KYC & 85% course payout",
       icon: "ribbon-outline" as const,
       bg: "#FFF7ED",
       color: "#EA580C",
@@ -325,15 +574,29 @@ export const CareerTabView: React.FC<SharedTabProps> = ({
     <View style={styles.tabWrap}>
       {/* PATHWAY HERO */}
       <View style={styles.darkBanner}>
-        <Text style={styles.bannerEyebrow}>
-          {pathwaySummary.profile.targetYears}-Year Career Positioning
-        </Text>
+        <View style={styles.bannerTopRow}>
+          <Text style={styles.bannerEyebrow}>
+            {pathwaySummary.track.name.toUpperCase()} ·{" "}
+            {pathwaySummary.profile.targetYears}-YEAR PLAN
+          </Text>
+          {isAuthenticated && (
+            <TouchableOpacity
+              style={styles.switchFieldBtn}
+              onPress={() => navigation.navigate("ProfileScreen")}
+            >
+              <Ionicons name="options-outline" size={13} color="#93C5FD" />
+              <Text style={styles.switchFieldText}>Change Career</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+
         <Text style={styles.bannerTitle}>
           {pathwaySummary.profile.currentRoleTitle} →{" "}
           {pathwaySummary.profile.targetRoleTitle}
         </Text>
         <Text style={styles.bannerSub}>
-          Rank: {pathwaySummary.rank.title} · {pathwaySummary.readinessPct}% Readiness
+          Rank: {pathwaySummary.rank.title} · {pathwaySummary.readinessPct}%
+          Readiness · {plan.weeklyStudyGoalHours} hrs/wk goal
         </Text>
 
         <View style={styles.darkProgressTrack}>
@@ -352,10 +615,115 @@ export const CareerTabView: React.FC<SharedTabProps> = ({
           }
         >
           <Text style={styles.bannerPrimaryBtnText}>
-            {isAuthenticated ? "Open Full Career Roadmap" : "Sign In to Build Your Roadmap"}
+            {isAuthenticated
+              ? "Open Full Career Roadmap"
+              : "Sign In to Build Your Roadmap"}
           </Text>
           <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />
         </TouchableOpacity>
+      </View>
+
+      {/* YEAR 1–3 JOURNEY STRIP */}
+      <Text style={styles.sectionHeading}>
+        {pathwaySummary.track.shortName} Promotion Stages
+      </Text>
+      <View style={styles.stagesRow}>
+        {(pathwaySummary.stages || []).map((st: any) => (
+          <TouchableOpacity
+            key={st.stageId}
+            style={styles.stageMiniCard}
+            onPress={() =>
+              navigateProtected("PathwayScreen", `Year ${st.yearNumber}`, {
+                stageId: st.stageId,
+              })
+            }
+          >
+            <Text style={styles.stageMiniYear}>Year {st.yearNumber}</Text>
+            <Text style={styles.stageMiniPct}>{st.progressPct}%</Text>
+            <Text style={styles.stageMiniName} numberOfLines={1}>
+              {st.districtName}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      {/* TRACK COMPETENCY & SKILL MATRIX */}
+      <View style={styles.matrixCard}>
+        <View style={styles.sectionHeaderRow}>
+          <Text style={styles.matrixTitle}>
+            {pathwaySummary.track.shortName} Competency Matrix
+          </Text>
+          <TouchableOpacity
+            onPress={() =>
+              navigateProtected("CareerHubScreen", "Skill Diagnostic", {
+                initialTab: "growth",
+              })
+            }
+          >
+            <Text style={styles.sectionLink}>Take Diagnostic</Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.matrixCountsRow}>
+          <View style={styles.matrixCountBox}>
+            <Text style={[styles.matrixCountNum, { color: "#15803D" }]}>
+              {plan.verifiedSkillsCount}
+            </Text>
+            <Text style={styles.matrixCountLabel}>Verified</Text>
+          </View>
+          <View style={styles.matrixCountBox}>
+            <Text style={[styles.matrixCountNum, { color: "#2563EB" }]}>
+              {plan.inProgressSkillsCount}
+            </Text>
+            <Text style={styles.matrixCountLabel}>In Progress</Text>
+          </View>
+          <View style={styles.matrixCountBox}>
+            <Text style={[styles.matrixCountNum, { color: "#64748B" }]}>
+              {plan.gapSkillsCount}
+            </Text>
+            <Text style={styles.matrixCountLabel}>Target Gaps</Text>
+          </View>
+        </View>
+
+        <View style={styles.matrixChipsWrap}>
+          {plan.skillMatrix.slice(0, 10).map((item) => (
+            <View
+              key={item.skill}
+              style={[
+                styles.matrixChip,
+                item.status === "verified" && styles.matrixChipVerified,
+                item.status === "in-progress" && styles.matrixChipProgress,
+              ]}
+            >
+              <Ionicons
+                name={
+                  item.status === "verified"
+                    ? "checkmark-circle"
+                    : item.status === "in-progress"
+                    ? "time-outline"
+                    : "ellipse-outline"
+                }
+                size={12}
+                color={
+                  item.status === "verified"
+                    ? "#15803D"
+                    : item.status === "in-progress"
+                    ? "#1D4ED8"
+                    : "#64748B"
+                }
+              />
+              <Text
+                style={[
+                  styles.matrixChipText,
+                  item.status === "verified" && { color: "#14532D" },
+                  item.status === "in-progress" && { color: "#1E3A8A" },
+                ]}
+              >
+                {item.skill}
+              </Text>
+            </View>
+          ))}
+        </View>
       </View>
 
       {/* CAREER SUITE TOOLS */}
@@ -379,72 +747,113 @@ export const CareerTabView: React.FC<SharedTabProps> = ({
         ))}
       </View>
 
-      {/* FEATURED INDUSTRY MENTORS */}
-      <View style={[styles.sectionHeaderRow, { marginTop: 22 }]}>
+      {/* LIVE VERIFIED MENTORS FROM FIRESTORE */}
+      <View style={[styles.sectionHeaderRow, { marginTop: 18 }]}>
         <Text style={styles.sectionHeading}>Verified Mentors</Text>
         <TouchableOpacity
-          onPress={() => navigateProtected("CareerHubScreen", "Mentor Office Hours")}
+          onPress={() =>
+            navigateProtected("CareerHubScreen", "Mentor Office Hours", {
+              initialTab: "community",
+            })
+          }
         >
-          <Text style={styles.sectionLink}>Book 1-on-1</Text>
+          <Text style={styles.sectionLink}>Office Hours</Text>
         </TouchableOpacity>
       </View>
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: 12, paddingRight: 8 }}
-      >
-        {MENTOR_DIRECTORY.map((mentor) => (
-          <TouchableOpacity
-            key={mentor.id}
-            style={styles.mentorMiniCard}
-            onPress={() => navigateProtected("CareerHubScreen", "Mentor Office Hours")}
-          >
-            <View style={styles.mentorMiniHeader}>
-              <View style={styles.mentorMiniAvatar}>
-                <Text style={styles.mentorMiniAvatarText}>{mentor.initials}</Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.mentorMiniName} numberOfLines={1}>
-                  {mentor.name}
-                </Text>
-                <Text style={styles.mentorMiniRole} numberOfLines={1}>
-                  {mentor.title} · {mentor.company}
-                </Text>
-              </View>
-            </View>
-            <Text style={styles.mentorMiniMeta}>
-              {mentor.rating.toFixed(1)} rating · {mentor.sessionsCompleted} sessions · ${mentor.rateUsd}/session
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
-
-      {/* ACTIVE COHORTS PREVIEW */}
-      <View style={[styles.sectionHeaderRow, { marginTop: 22 }]}>
-        <Text style={styles.sectionHeading}>Accountability Guilds</Text>
-        <TouchableOpacity
-          onPress={() => navigateProtected("CareerHubScreen", "Study Cohorts")}
+      {loadingMentors ? (
+        <View style={styles.honestEmptyCard}>
+          <Text style={styles.honestEmptySub}>
+            Loading verified mentors from Knowledge City...
+          </Text>
+        </View>
+      ) : liveMentors.length > 0 ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 12, paddingRight: 8 }}
         >
-          <Text style={styles.sectionLink}>Join Guild</Text>
+          {liveMentors.map((mentor) => (
+            <TouchableOpacity
+              key={mentor.uid}
+              style={styles.mentorMiniCard}
+              onPress={() =>
+                navigateProtected("CareerHubScreen", "Mentor Office Hours", {
+                  initialTab: "community",
+                })
+              }
+            >
+              <View style={styles.mentorMiniHeader}>
+                <View style={styles.mentorMiniAvatar}>
+                  <Text style={styles.mentorMiniAvatarText}>
+                    {mentor.initials}
+                  </Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.mentorMiniName} numberOfLines={1}>
+                    {mentor.name}
+                  </Text>
+                  <Text style={styles.mentorMiniRole} numberOfLines={1}>
+                    {mentor.title}
+                  </Text>
+                </View>
+              </View>
+              <Text style={styles.mentorMiniMeta}>
+                {mentor.coursesCount} published course
+                {mentor.coursesCount === 1 ? "" : "s"} ·{" "}
+                {mentor.rateUsd > 0 ? `$${mentor.rateUsd}/session` : "Community Mentor"}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      ) : (
+        <TouchableOpacity
+          style={styles.honestEmptyCard}
+          onPress={() =>
+            navigateProtected("BecomeMentorScreen", "Become a Mentor")
+          }
+        >
+          <Text style={styles.honestEmptyTitle}>
+            No verified mentors listed yet
+          </Text>
+          <Text style={styles.honestEmptySub}>
+            Verified Knowledge City Mentors appear here automatically once they pass KYC and Mentor qualification. Qualify to be the first in {pathwaySummary.track.shortName} →
+          </Text>
+        </TouchableOpacity>
+      )}
+
+      {/* MATCHED ACCOUNTABILITY GUILD */}
+      <View style={[styles.sectionHeaderRow, { marginTop: 20 }]}>
+        <Text style={styles.sectionHeading}>Your Track Guild</Text>
+        <TouchableOpacity
+          onPress={() =>
+            navigateProtected("CareerHubScreen", "Study Cohorts", {
+              initialTab: "community",
+            })
+          }
+        >
+          <Text style={styles.sectionLink}>All Guilds</Text>
         </TouchableOpacity>
       </View>
 
-      {STUDY_COHORTS.slice(0, 2).map((cohort) => (
+      {trackCohort && (
         <TouchableOpacity
-          key={cohort.id}
           style={styles.guildRow}
-          onPress={() => navigateProtected("CareerHubScreen", cohort.name)}
+          onPress={() =>
+            navigateProtected("CareerHubScreen", trackCohort.name, {
+              initialTab: "community",
+            })
+          }
         >
           <View style={{ flex: 1 }}>
-            <Text style={styles.guildTitle}>{cohort.name}</Text>
+            <Text style={styles.guildTitle}>{trackCohort.name}</Text>
             <Text style={styles.guildMeta}>
-              {cohort.stageLabel} · {cohort.memberCount} members
+              {trackCohort.cadence} · {trackCohort.sprints.length} structured sprints
             </Text>
           </View>
-          <Text style={styles.guildLink}>Open →</Text>
+          <Text style={styles.guildLink}>Join →</Text>
         </TouchableOpacity>
-      ))}
+      )}
     </View>
   );
 };
@@ -481,7 +890,9 @@ export const ProfileTabView: React.FC<SharedTabProps> = ({
           </View>
           <Text style={styles.guestTitle}>Your Knowledge City Profile</Text>
           <Text style={styles.guestDesc}>
-            Sign in or create an account to save your career pathway, track completed courses, log work experience, and unlock verified Mentor status.
+            Sign in or create an account to choose your career field, save your
+            3-year pathway, log work experience, and unlock verified Mentor
+            status.
           </Text>
 
           <TouchableOpacity
@@ -495,7 +906,9 @@ export const ProfileTabView: React.FC<SharedTabProps> = ({
             style={styles.guestSecondaryBtn}
             onPress={() => navigation.navigate("SignupScreen")}
           >
-            <Text style={styles.guestSecondaryBtnText}>Create Free Account</Text>
+            <Text style={styles.guestSecondaryBtnText}>
+              Create Free Account
+            </Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -515,7 +928,8 @@ export const ProfileTabView: React.FC<SharedTabProps> = ({
           </Text>
           <Text style={styles.profileEmailText}>{user.email}</Text>
           <Text style={styles.profileMetaLine}>
-            {isMentor ? "Verified Mentor" : "Member"} · {pathwaySummary.rank.title}
+            {isMentor ? "Verified Mentor" : "Member"} ·{" "}
+            {pathwaySummary.track.shortName}
           </Text>
         </View>
       </View>
@@ -539,19 +953,22 @@ export const ProfileTabView: React.FC<SharedTabProps> = ({
       </View>
 
       {/* ACCOUNT & CAREER MANAGEMENT */}
-      <Text style={styles.sectionHeading}>Account & Portfolio</Text>
+      <Text style={styles.sectionHeading}>Career Choice & Account</Text>
 
       <TouchableOpacity
         style={styles.toolRowCard}
         onPress={() => navigation.navigate("ProfileScreen")}
       >
         <View style={[styles.toolIconWrap, { backgroundColor: "#EFF6FF" }]}>
-          <Ionicons name="create-outline" size={20} color="#2563EB" />
+          <Ionicons name="compass-outline" size={20} color="#2563EB" />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={styles.toolRowTitle}>Edit Profile & Work Experience</Text>
+          <Text style={styles.toolRowTitle}>
+            Career Field: {pathwaySummary.track.name}
+          </Text>
           <Text style={styles.toolRowSub}>
-            Update bio, headline, career history & positioning
+            {pathwaySummary.profile.currentRoleTitle} →{" "}
+            {pathwaySummary.profile.targetRoleTitle} · Tap to update
           </Text>
         </View>
         <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
@@ -580,16 +997,22 @@ export const ProfileTabView: React.FC<SharedTabProps> = ({
       <TouchableOpacity
         style={styles.toolRowCard}
         onPress={() =>
-          navigateProtected("CareerHubScreen", "Certificates & Portfolio")
+          navigateProtected("CareerHubScreen", "Certificates & Portfolio", {
+            initialTab: "credentials",
+          })
         }
       >
         <View style={[styles.toolIconWrap, { backgroundColor: "#ECFDF5" }]}>
-          <Ionicons name="shield-checkmark-outline" size={20} color="#059669" />
+          <Ionicons
+            name="shield-checkmark-outline"
+            size={20}
+            color="#059669"
+          />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={styles.toolRowTitle}>Public Portfolio & Certificates</Text>
           <Text style={styles.toolRowSub}>
-            Shareable proof across {courses.length} Knowledge City tracks
+            Shareable proof across {courses.length} Knowledge City courses
           </Text>
         </View>
         <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
@@ -641,13 +1064,35 @@ const styles = StyleSheet.create({
     backgroundColor: "#0F172A",
     borderRadius: 22,
     padding: 20,
-    marginBottom: 20,
+    marginBottom: 16,
+  },
+  bannerTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    marginBottom: 8,
   },
   bannerEyebrow: {
-    fontSize: 12,
-    fontWeight: "700",
+    flex: 1,
+    fontSize: 11,
+    fontWeight: "800",
     color: "#93C5FD",
-    marginBottom: 6,
+    letterSpacing: 0.5,
+  },
+  switchFieldBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "rgba(255,255,255,0.12)",
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 9,
+  },
+  switchFieldText: {
+    color: "#E0F2FE",
+    fontSize: 11.5,
+    fontWeight: "800",
   },
   bannerTitle: {
     fontSize: 20,
@@ -658,7 +1103,7 @@ const styles = StyleSheet.create({
   bannerSub: {
     fontSize: 13,
     color: "#CBD5E1",
-    marginTop: 8,
+    marginTop: 7,
     lineHeight: 19,
   },
   bannerPrimaryBtn: {
@@ -679,23 +1124,23 @@ const styles = StyleSheet.create({
   },
   bannerActionRow: {
     flexDirection: "row",
-    gap: 10,
-    marginTop: 16,
+    gap: 8,
+    marginTop: 15,
   },
   bannerActionBtn: {
-    backgroundColor: "rgba(37, 99, 235, 0.9)",
+    backgroundColor: "rgba(37, 99, 235, 0.92)",
     borderRadius: 12,
-    paddingVertical: 11,
-    paddingHorizontal: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
+    gap: 5,
   },
   bannerActionBtnText: {
     color: "#FFFFFF",
     fontWeight: "800",
-    fontSize: 13,
+    fontSize: 12,
   },
   darkProgressTrack: {
     height: 8,
@@ -709,20 +1154,70 @@ const styles = StyleSheet.create({
     backgroundColor: "#60A5FA",
     borderRadius: 999,
   },
-  filterRow: {
+  upNextCard: {
+    backgroundColor: "#EFF6FF",
+    borderRadius: 18,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: "#BFDBFE",
     marginBottom: 16,
+  },
+  upNextTop: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  upNextEyebrow: {
+    fontSize: 10.5,
+    fontWeight: "900",
+    color: "#1D4ED8",
+    letterSpacing: 0.5,
+  },
+  upNextPct: {
+    fontSize: 13,
+    fontWeight: "900",
+    color: "#1E3A8A",
+  },
+  upNextTitle: {
+    fontSize: 16.5,
+    fontWeight: "900",
+    color: "#0F172A",
+    marginTop: 4,
+  },
+  upNextSub: {
+    fontSize: 12.5,
+    color: "#475569",
+    marginTop: 4,
+    lineHeight: 18,
+  },
+  upNextFooter: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 10,
+  },
+  upNextCta: {
+    fontSize: 13,
+    fontWeight: "800",
+    color: "#2563EB",
+  },
+  filterRow: {
+    marginBottom: 14,
   },
   filterBtn: {
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderRadius: 12,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
   },
   filterBtnActive: {
     backgroundColor: "#2563EB",
+    borderColor: "#2563EB",
   },
   filterBtnText: {
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: "700",
     color: "#475569",
   },
@@ -733,10 +1228,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 12,
+    marginBottom: 10,
   },
   sectionHeading: {
-    fontSize: 17,
+    fontSize: 16.5,
     fontWeight: "900",
     color: "#0F172A",
     marginBottom: 10,
@@ -764,6 +1259,11 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
+  },
+  stageTileText: {
+    fontSize: 15,
+    fontWeight: "900",
+    color: "#1E3A8A",
   },
   courseListTop: {
     flexDirection: "row",
@@ -810,6 +1310,12 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     color: "#334155",
   },
+  nextModuleHint: {
+    fontSize: 11.5,
+    fontWeight: "700",
+    color: "#2563EB",
+    marginTop: 5,
+  },
   courseActionInline: {
     fontSize: 12.5,
     fontWeight: "800",
@@ -846,8 +1352,105 @@ const styles = StyleSheet.create({
     marginTop: 2,
     lineHeight: 17,
   },
+  stagesRow: {
+    flexDirection: "row",
+    gap: 8,
+    marginBottom: 16,
+  },
+  stageMiniCard: {
+    flex: 1,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 15,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+  },
+  stageMiniYear: {
+    fontSize: 11,
+    fontWeight: "800",
+    color: "#2563EB",
+  },
+  stageMiniPct: {
+    fontSize: 19,
+    fontWeight: "900",
+    color: "#0F172A",
+    marginTop: 3,
+  },
+  stageMiniName: {
+    fontSize: 11,
+    color: "#64748B",
+    marginTop: 2,
+    fontWeight: "600",
+  },
+  matrixCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 18,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    marginBottom: 18,
+  },
+  matrixTitle: {
+    fontSize: 15,
+    fontWeight: "900",
+    color: "#0F172A",
+    marginBottom: 10,
+  },
+  matrixCountsRow: {
+    flexDirection: "row",
+    gap: 8,
+    marginBottom: 12,
+  },
+  matrixCountBox: {
+    flex: 1,
+    backgroundColor: "#F8FAFC",
+    borderRadius: 12,
+    paddingVertical: 10,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+  },
+  matrixCountNum: {
+    fontSize: 17,
+    fontWeight: "900",
+  },
+  matrixCountLabel: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: "#64748B",
+    marginTop: 2,
+  },
+  matrixChipsWrap: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+  },
+  matrixChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: "#F8FAFC",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 9,
+  },
+  matrixChipVerified: {
+    backgroundColor: "#DCFCE7",
+    borderColor: "#86EFAC",
+  },
+  matrixChipProgress: {
+    backgroundColor: "#DBEAFE",
+    borderColor: "#93C5FD",
+  },
+  matrixChipText: {
+    fontSize: 11.5,
+    fontWeight: "700",
+    color: "#475569",
+  },
   toolsList: {
-    gap: 10,
+    gap: 2,
   },
   toolRowCard: {
     flexDirection: "row",
@@ -918,6 +1521,24 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: "#334155",
     marginTop: 10,
+  },
+  honestEmptyCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+  },
+  honestEmptyTitle: {
+    fontSize: 14,
+    fontWeight: "800",
+    color: "#0F172A",
+  },
+  honestEmptySub: {
+    fontSize: 12.5,
+    color: "#64748B",
+    lineHeight: 18,
+    marginTop: 4,
   },
   guildRow: {
     flexDirection: "row",

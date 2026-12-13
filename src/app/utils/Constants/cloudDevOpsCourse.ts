@@ -8,8 +8,8 @@ const cloudDevOpsCourse = {
     "Shipping software reliably to millions of users requires more than writing features—it demands repeatable builds, containers, cloud networking, and real-time observability. In this course, you will learn Linux & Git workflows, Docker packaging, CI/CD automation, and cloud architecture essentials.",
   level: "Intermediate",
   title: "Cloud & DevOps",
-  careerTrack: "fullstack-engineering" as const,
-  targetCareerStage: "year-2" as const,
+  careerTrack: "cloud-devops" as const,
+  targetCareerStage: "year-1" as const,
   skillsTaught: [
     "Linux & CLI",
     "Docker Containers",

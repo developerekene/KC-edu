@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   StyleSheet,
   Text,
@@ -46,6 +46,12 @@ export const DiagnosticPlacementCard: React.FC<DiagnosticPlacementCardProps> = (
   const [quizActive, setQuizActive] = useState(false);
   const [questionIdx, setQuestionIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    if (!quizActive) {
+      setSelectedTrack(defaultTrack);
+    }
+  }, [defaultTrack, quizActive]);
 
   const questions = useMemo(
     () => DIAGNOSTIC_BANKS[selectedTrack] || DIAGNOSTIC_BANKS["frontend-engineering"],

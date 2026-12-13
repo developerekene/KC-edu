@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -8,11 +8,16 @@ import {
   StyleSheet,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { UserType } from "../../utils/TypesAndInterface/TypesAndInterface";
 import {
-  MENTOR_DIRECTORY,
-  STUDY_COHORTS,
-} from "../../utils/Constants/careerSuiteData";
+  PublicMentorDirectoryRecord,
+  UserType,
+} from "../../utils/TypesAndInterface/TypesAndInterface";
+import { COHORT_CATALOG } from "../../utils/Constants/careerSuiteData";
+import {
+  CAREER_TRACKS,
+  computePersonalizedLearningPlan,
+} from "../../utils/Constants/careerPathways";
+import { fetchVerifiedMentorsFromFirestore } from "../../services/firebaseRepository";
 
 interface HomeDashboardViewProps {
   user: UserType;
@@ -43,8 +48,6 @@ const getInitials = (user: UserType): string => {
   return (user?.initials || "KC").toUpperCase().slice(0, 2);
 };
 
-const WEEK_DAYS = ["M", "T", "W", "T", "F", "S", "S"];
-
 const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
   user,
   topCourses,
@@ -55,8 +58,41 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
   navigation,
   navigateProtected,
 }) => {
-  const [courseFilter, setCourseFilter] = useState<string>("All");
-  const filterOptions = ["All", "Engineering", "Design & Data", "Cloud & Security"];
+  const plan = useMemo(
+    () => computePersonalizedLearningPlan(user, topCourses),
+    [user, topCourses]
+  );
+
+  const [courseFilter, setCourseFilter] = useState<string>(
+    isAuthenticated ? "My Track" : "All"
+  );
+  const [liveMentors, setLiveMentors] = useState<PublicMentorDirectoryRecord[]>(
+    []
+  );
+
+  useEffect(() => {
+    if (isAuthenticated && courseFilter === "All") {
+      setCourseFilter("My Track");
+    }
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setLiveMentors([]);
+      return;
+    }
+    let mounted = true;
+    fetchVerifiedMentorsFromFirestore().then((mentors) => {
+      if (mounted) setLiveMentors(mentors);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [isAuthenticated]);
+
+  const filterOptions = isAuthenticated
+    ? ["My Track", "All", "Engineering", "Design & Data", "Cloud & Security"]
+    : ["All", "Engineering", "Design & Data", "Cloud & Security"];
 
   const completedModulesMap = user?.completedModules || {};
   const totalCompletedModules = Object.values(completedModulesMap).reduce(
@@ -64,25 +100,17 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
     0
   );
 
-  // Determine the best course to continue or start next
-  const recommendedCourse = useMemo(() => {
-    if (!topCourses || topCourses.length === 0) return null;
-    if (isAuthenticated) {
-      const inProgress = topCourses.find((c) => {
-        const done = (completedModulesMap[c.id] || []).length;
-        return done > 0 && done < (c.modules?.length || 0);
-      });
-      if (inProgress) return inProgress;
-      const firstUnfinished = topCourses.find((c) => {
-        const done = (completedModulesMap[c.id] || []).length;
-        return done < (c.modules?.length || 0);
-      });
-      if (firstUnfinished) return firstUnfinished;
-    }
-    return topCourses[0];
-  }, [topCourses, completedModulesMap, isAuthenticated]);
+  const recommendedCourse =
+    plan.nextRecommendedItem?.course || topCourses[0] || null;
 
   const filteredCourses = useMemo(() => {
+    if (courseFilter === "My Track") {
+      const trackCourses = [
+        ...plan.coreCourses.map((i) => i.course),
+        ...plan.supportingCourses.map((i) => i.course),
+      ];
+      return trackCourses.length > 0 ? trackCourses : topCourses;
+    }
     if (courseFilter === "All") return topCourses;
     return topCourses.filter((c) => {
       const haystack = `${c.title} ${c.description} ${(c.pathwayTracks || []).join(" ")}`.toLowerCase();
@@ -114,13 +142,17 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
       }
       return true;
     });
-  }, [topCourses, courseFilter]);
+  }, [topCourses, courseFilter, plan.coreCourses, plan.supportingCourses]);
 
-  const jsDay = new Date().getDay(); // 0=Sun..6=Sat
-  const todayIndex = jsDay === 0 ? 6 : jsDay - 1;
-  const activeDaysCount = isAuthenticated
-    ? Math.min(todayIndex + 1, Math.max(1, totalCompletedModules > 0 ? todayIndex + 1 : 1))
-    : 0;
+  const matchedGuilds = useMemo(() => {
+    const primary = COHORT_CATALOG.find(
+      (c) => c.trackId === pathwaySummary.track.id
+    );
+    const others = COHORT_CATALOG.filter(
+      (c) => c.trackId !== pathwaySummary.track.id
+    );
+    return [primary, others[0]].filter(Boolean) as typeof COHORT_CATALOG;
+  }, [pathwaySummary.track.id]);
 
   const initials = getInitials(user);
 
@@ -130,6 +162,7 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
     const doneMods = (completedModulesMap[item.id] || []).length;
     const pct =
       totalMods > 0 ? Math.min(100, Math.round((doneMods / totalMods) * 100)) : 0;
+    const isCoreForUser = plan.track.coreCourseIds.includes(item.id);
 
     return (
       <TouchableOpacity
@@ -146,7 +179,8 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
           ]}
         >
           <Text style={styles.courseHeaderMeta} numberOfLines={1}>
-            {item.level} · {isPaid ? `$${item.price.toFixed(2)}` : "Free"}
+            {isAuthenticated && isCoreForUser ? `Core · ${plan.track.shortName}` : item.level}{" "}
+            · {isPaid ? `$${item.price.toFixed(2)}` : "Free"}
           </Text>
           <Text style={styles.courseCardTitle} numberOfLines={1}>
             {item.title}
@@ -208,7 +242,7 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
           <View style={{ flex: 1 }}>
             <Text style={styles.heroGreeting}>
               {isAuthenticated
-                ? `${getTimeGreeting()} · ${isMentor ? "Verified Mentor" : pathwaySummary.rank.title}`
+                ? `${getTimeGreeting()} · ${isMentor ? "Verified Mentor" : plan.track.shortName}`
                 : "Knowledge City Career Academy"}
             </Text>
             <Text style={styles.heroName} numberOfLines={2}>
@@ -238,11 +272,11 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
           {isAuthenticated
             ? isMentor
               ? "Publish courses, coach members in 1-on-1 sessions, and scale your impact."
-              : `On track for ${pathwaySummary.profile.targetRoleTitle} in ${pathwaySummary.profile.targetYears} years.`
-            : "Structured 3-year career pathways, 8 hands-on tech courses, live challenges, and verified industry mentors."}
+              : `${pathwaySummary.profile.currentRoleTitle} → ${pathwaySummary.profile.targetRoleTitle} (${pathwaySummary.profile.targetYears}-year plan)`
+            : "Choose your tech career field for a structured 3-year roadmap, 8 hands-on courses, and verifiable proof of work."}
         </Text>
 
-        {/* INLINE METRICS ROW (Clean unboxed hairline layout) */}
+        {/* INLINE METRICS ROW */}
         <View style={styles.heroMetricsRow}>
           <View style={styles.heroMetricItem}>
             <Text style={styles.heroMetricValue}>
@@ -257,10 +291,10 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
 
           <View style={styles.heroMetricItem}>
             <Text style={styles.heroMetricValue}>
-              {isAuthenticated ? totalCompletedModules : `${MENTOR_DIRECTORY.length}+`}
+              {isAuthenticated ? totalCompletedModules : `${CAREER_TRACKS.length}`}
             </Text>
             <Text style={styles.heroMetricLabel}>
-              {isAuthenticated ? "Modules Done" : "Pro Mentors"}
+              {isAuthenticated ? "Modules Done" : "Career Tracks"}
             </Text>
           </View>
 
@@ -269,11 +303,11 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
           <View style={styles.heroMetricItem}>
             <Text style={styles.heroMetricValue}>
               {isAuthenticated
-                ? `${(user.passedTests || []).filter((t) => t.percentage >= 70).length}`
+                ? `${plan.verifiedSkillsCount}/${plan.skillMatrix.length}`
                 : "3-Yr"}
             </Text>
             <Text style={styles.heroMetricLabel}>
-              {isAuthenticated ? "Tests Passed" : "Roadmaps"}
+              {isAuthenticated ? "Track Skills" : "Roadmaps"}
             </Text>
           </View>
         </View>
@@ -300,66 +334,69 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
             {!isAuthenticated
               ? "Sign In to Start Your Journey"
               : recommendedCourse
-              ? `Continue: ${recommendedCourse.title}`
+              ? `Next in ${plan.track.shortName}: ${recommendedCourse.title}`
               : "Open Your Career Pathway"}
           </Text>
           <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />
         </TouchableOpacity>
       </View>
 
-      {/* 2. WEEKLY LEARNING MOMENTUM & NEXT STEP */}
+      {/* 2. REAL WEEKLY LEARNING MOMENTUM (FROM USER ACTIVITY DATES) */}
       <View style={styles.momentumCard}>
         <View style={styles.momentumHeader}>
-          <View>
-            <Text style={styles.momentumTitle}>Weekly Learning Momentum</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.momentumTitle}>Weekly Learning Activity</Text>
             <Text style={styles.momentumSub}>
               {isAuthenticated
-                ? `${activeDaysCount} of 7 active study days this week`
-                : "Sign in to build a daily study streak"}
+                ? plan.activeDaysThisWeek > 0
+                  ? `${plan.activeDaysThisWeek} of 7 active study days logged this week`
+                  : `0 of 7 days this week · Complete a module or lab to log today`
+                : "Sign in to record your real weekly study consistency"}
             </Text>
           </View>
           <TouchableOpacity
             onPress={() =>
-              navigateProtected("CareerHubScreen", "Career Growth Hub")
+              navigateProtected("ProfileScreen", "Career Profile")
             }
           >
-            <Text style={styles.linkText}>Growth Hub</Text>
+            <Text style={styles.linkText}>
+              {plan.weeklyStudyGoalHours}h/wk
+            </Text>
           </TouchableOpacity>
         </View>
 
         <View style={styles.weekRow}>
-          {WEEK_DAYS.map((dayLabel, idx) => {
-            const isToday = idx === todayIndex;
-            const isDone = isAuthenticated && idx < activeDaysCount && !isToday;
+          {plan.weeklyActivity.map((day) => {
+            const isActive = isAuthenticated && day.active;
             return (
-              <View key={`${dayLabel}-${idx}`} style={styles.dayCol}>
+              <View key={day.isoDate} style={styles.dayCol}>
                 <View
                   style={[
                     styles.dayCircle,
-                    isToday && styles.dayCircleToday,
-                    isDone && styles.dayCircleDone,
+                    day.isToday && !isActive && styles.dayCircleTodayOutline,
+                    isActive && styles.dayCircleDone,
                   ]}
                 >
-                  {isDone ? (
-                    <Ionicons name="checkmark" size={14} color="#2563EB" />
+                  {isActive ? (
+                    <Ionicons name="checkmark" size={15} color="#FFFFFF" />
                   ) : (
                     <Text
                       style={[
                         styles.dayText,
-                        isToday && styles.dayTextToday,
+                        day.isToday && styles.dayTextTodayOutline,
                       ]}
                     >
-                      {dayLabel}
+                      {day.label}
                     </Text>
                   )}
                 </View>
                 <Text
                   style={[
                     styles.daySubLabel,
-                    isToday && styles.daySubLabelToday,
+                    day.isToday && styles.daySubLabelToday,
                   ]}
                 >
-                  {isToday ? "Today" : dayLabel}
+                  {day.isToday ? "Today" : day.label}
                 </Text>
               </View>
             );
@@ -378,7 +415,9 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
               <Ionicons name="flag-outline" size={16} color="#2563EB" />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.nextStepEyebrow}>Next Pathway Milestone</Text>
+              <Text style={styles.nextStepEyebrow}>
+                Next {plan.track.shortName} Milestone
+              </Text>
               <Text style={styles.nextStepTitle} numberOfLines={1}>
                 {pathwaySummary.nextMilestone.title}
               </Text>
@@ -405,7 +444,7 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
           </View>
           <Text style={styles.studioCardTitle}>Career Pathway</Text>
           <Text style={styles.studioCardSub}>
-            {pathwaySummary.profile.targetYears}-Year Roadmap · {pathwaySummary.readinessPct}%
+            {plan.track.shortName} · {pathwaySummary.readinessPct}%
           </Text>
         </TouchableOpacity>
 
@@ -417,7 +456,7 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
             <Ionicons name="map-outline" size={20} color="#059669" />
           </View>
           <Text style={styles.studioCardTitle}>Career Map</Text>
-          <Text style={styles.studioCardSub}>Interactive Year Districts</Text>
+          <Text style={styles.studioCardSub}>Year 1–3 Districts</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -430,7 +469,7 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
             <Ionicons name="rocket-outline" size={20} color="#7C3AED" />
           </View>
           <Text style={styles.studioCardTitle}>Career Hub</Text>
-          <Text style={styles.studioCardSub}>Labs, Resume & Reviews</Text>
+          <Text style={styles.studioCardSub}>Labs, Resume & Skills</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -443,7 +482,7 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
             <Ionicons name="ribbon-outline" size={20} color="#EA580C" />
           </View>
           <Text style={styles.studioCardTitle}>Reflections</Text>
-          <Text style={styles.studioCardSub}>Timed Mastery Quizzes</Text>
+          <Text style={styles.studioCardSub}>Timed Mastery Exams</Text>
         </TouchableOpacity>
       </View>
 
@@ -451,7 +490,7 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
       <View style={styles.pathwayCard}>
         <View style={styles.pathwayHeaderRow}>
           <Text style={styles.pathwayMetaTop}>
-            {pathwaySummary.rank.title} · {pathwaySummary.profile.targetYears}-Year Pathway
+            {plan.track.name} · {pathwaySummary.profile.targetYears}-Year Plan
           </Text>
           <Text style={styles.pathwayPctLabel}>
             {pathwaySummary.readinessPct}%
@@ -485,16 +524,20 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
 
           <TouchableOpacity
             style={styles.pathwayGhostBtn}
-            onPress={() => navigateProtected("CityMapPage", "Career Map")}
+            onPress={() => navigateProtected("ProfileScreen", "Career Field")}
           >
-            <Text style={styles.pathwayGhostBtnText}>Career Map</Text>
+            <Text style={styles.pathwayGhostBtnText}>Switch Field</Text>
           </TouchableOpacity>
         </View>
       </View>
 
-      {/* 5. TOP TECH COURSES WITH INTERACTIVE CATEGORY FILTERS */}
+      {/* 5. TECH FIELD COURSES WITH PERSONALIZED MY TRACK FILTER */}
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Tech Field Courses</Text>
+        <Text style={styles.sectionTitle}>
+          {courseFilter === "My Track"
+            ? `${plan.track.shortName} Courses`
+            : "Tech Field Courses"}
+        </Text>
         <TouchableOpacity
           onPress={() =>
             navigateProtected("CoursesCentralPage", "All Courses")
@@ -527,7 +570,9 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
                   isSelected && styles.filterTabTextActive,
                 ]}
               >
-                {option}
+                {option === "My Track"
+                  ? `My Track (${plan.track.shortName})`
+                  : option}
               </Text>
             </TouchableOpacity>
           );
@@ -544,69 +589,94 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
         style={{ marginBottom: 22 }}
       />
 
-      {/* 6. FEATURED VERIFIED MENTORS SPOTLIGHT */}
+      {/* 6. LIVE VERIFIED MENTORS SPOTLIGHT (ZERO DUMMY PROFILES) */}
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Learn From Verified Mentors</Text>
+        <Text style={styles.sectionTitle}>Verified Mentors</Text>
         <TouchableOpacity
           onPress={() =>
-            navigateProtected("CareerHubScreen", "Mentor Office Hours")
+            navigateProtected("CareerHubScreen", "Mentor Office Hours", {
+              initialTab: "community",
+            })
           }
         >
-          <Text style={styles.linkText}>Book 1-on-1</Text>
+          <Text style={styles.linkText}>Office Hours</Text>
         </TouchableOpacity>
       </View>
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: 12, paddingRight: 16 }}
-        style={{ marginBottom: 24 }}
-      >
-        {MENTOR_DIRECTORY.map((mentor) => (
-          <TouchableOpacity
-            key={mentor.id}
-            activeOpacity={0.86}
-            style={styles.mentorCard}
-            onPress={() =>
-              navigateProtected("CareerHubScreen", "Mentor Office Hours")
-            }
-          >
-            <View style={styles.mentorTop}>
-              <View style={styles.mentorAvatar}>
-                <Text style={styles.mentorAvatarText}>{mentor.initials}</Text>
+      {liveMentors.length > 0 ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 12, paddingRight: 16 }}
+          style={{ marginBottom: 24 }}
+        >
+          {liveMentors.map((mentor) => (
+            <TouchableOpacity
+              key={mentor.uid}
+              activeOpacity={0.86}
+              style={styles.mentorCard}
+              onPress={() =>
+                navigateProtected("CareerHubScreen", "Mentor Office Hours", {
+                  initialTab: "community",
+                })
+              }
+            >
+              <View style={styles.mentorTop}>
+                <View style={styles.mentorAvatar}>
+                  <Text style={styles.mentorAvatarText}>{mentor.initials}</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.mentorName} numberOfLines={1}>
+                    {mentor.name}
+                  </Text>
+                  <Text style={styles.mentorRole} numberOfLines={1}>
+                    {mentor.title}
+                  </Text>
+                </View>
               </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.mentorName} numberOfLines={1}>
-                  {mentor.name}
-                </Text>
-                <Text style={styles.mentorRole} numberOfLines={1}>
-                  {mentor.title}
-                </Text>
-                <Text style={styles.mentorCompany} numberOfLines={1}>
-                  {mentor.company}
-                </Text>
-              </View>
-            </View>
 
-            <Text style={styles.mentorSpecialty} numberOfLines={2}>
-              {mentor.specialties[0]}
-            </Text>
-
-            <View style={styles.mentorBottomRow}>
-              <Text style={styles.mentorMeta}>
-                {mentor.rating.toFixed(1)} ★ · {mentor.sessionsCompleted} sessions
+              <Text style={styles.mentorSpecialty} numberOfLines={2}>
+                {mentor.specialties[0] || mentor.expertise || mentor.bio}
               </Text>
-              <Text style={styles.mentorCta}>Book →</Text>
-            </View>
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
+
+              <View style={styles.mentorBottomRow}>
+                <Text style={styles.mentorMeta}>
+                  {mentor.coursesCount} courses ·{" "}
+                  {mentor.rateUsd > 0 ? `$${mentor.rateUsd}/session` : "Free"}
+                </Text>
+                <Text style={styles.mentorCta}>Book →</Text>
+              </View>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      ) : (
+        <TouchableOpacity
+          style={styles.emptyMentorSpotlight}
+          onPress={() =>
+            navigateProtected("BecomeMentorScreen", "Become a Mentor")
+          }
+        >
+          <View style={styles.emptyMentorIcon}>
+            <Ionicons name="ribbon-outline" size={22} color="#2563EB" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.emptyMentorTitle}>
+              Become a Verified Knowledge City Mentor
+            </Text>
+            <Text style={styles.emptyMentorSub}>
+              Verified Mentors who complete KYC and qualification criteria appear here for 1-on-1 coaching and course publishing.
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color="#2563EB" />
+        </TouchableOpacity>
+      )}
 
       {/* 7. ACTIVE CITY CHALLENGE SPOTLIGHT */}
       <View style={styles.challengeCard}>
         <View style={styles.challengeTopMeta}>
           <Text style={styles.challengeEyebrow}>
-            Active Situation Room · {activeChallenge.category} · {activeChallenge.difficulty}
+            Active Situation Room · {activeChallenge.category} ·{" "}
+            {activeChallenge.difficulty}
           </Text>
         </View>
         <Text style={styles.challengeTitle}>{activeChallenge.title}</Text>
@@ -631,10 +701,12 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
 
       {/* 8. ACCOUNTABILITY STUDY GUILDS PULSE */}
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Active Study Guilds</Text>
+        <Text style={styles.sectionTitle}>Accountability Guilds</Text>
         <TouchableOpacity
           onPress={() =>
-            navigateProtected("CareerHubScreen", "Accountability Cohorts")
+            navigateProtected("CareerHubScreen", "Accountability Cohorts", {
+              initialTab: "community",
+            })
           }
         >
           <Text style={styles.linkText}>Explore All</Text>
@@ -642,12 +714,14 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
       </View>
 
       <View style={styles.guildsWrap}>
-        {STUDY_COHORTS.slice(0, 2).map((cohort) => (
+        {matchedGuilds.map((cohort) => (
           <TouchableOpacity
             key={cohort.id}
             style={styles.guildCard}
             onPress={() =>
-              navigateProtected("CareerHubScreen", cohort.name)
+              navigateProtected("CareerHubScreen", cohort.name, {
+                initialTab: "community",
+              })
             }
           >
             <View style={styles.guildIconWrap}>
@@ -658,7 +732,7 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
                 {cohort.name}
               </Text>
               <Text style={styles.guildMeta} numberOfLines={1}>
-                {cohort.stageLabel} · {cohort.memberCount} members
+                {cohort.cadence} · {cohort.sprints.length} sprints
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={16} color="#94A3B8" />
@@ -675,7 +749,8 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
           Test your skills and earn Mentor credit
         </Text>
         <Text style={styles.reflectionBody}>
-          Score 70% or higher on HTML, CSS, JavaScript, and Critical Thinking exams to advance your pathway readiness.
+          Score 70% or higher on HTML, CSS, JavaScript, and Critical Thinking
+          exams to advance your pathway readiness.
         </Text>
         <TouchableOpacity
           style={styles.reflectionBtn}
@@ -724,7 +799,6 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
 export default HomeDashboardView;
 
 const styles = StyleSheet.create({
-  /* 1. Flagship Hero */
   heroCard: {
     backgroundColor: "#0F172A",
     borderRadius: 24,
@@ -816,8 +890,6 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     flexShrink: 1,
   },
-
-  /* 2. Weekly Momentum Card */
   momentumCard: {
     backgroundColor: "#FFFFFF",
     borderRadius: 20,
@@ -830,6 +902,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-start",
+    gap: 10,
     marginBottom: 14,
   },
   momentumTitle: {
@@ -860,19 +933,21 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  dayCircleToday: {
-    backgroundColor: "#2563EB",
+  dayCircleTodayOutline: {
+    backgroundColor: "#EFF6FF",
+    borderWidth: 1.5,
+    borderColor: "#2563EB",
   },
   dayCircleDone: {
-    backgroundColor: "#DBEAFE",
+    backgroundColor: "#2563EB",
   },
   dayText: {
     fontSize: 12,
     fontWeight: "800",
     color: "#475569",
   },
-  dayTextToday: {
-    color: "#FFFFFF",
+  dayTextTodayOutline: {
+    color: "#2563EB",
   },
   daySubLabel: {
     fontSize: 10,
@@ -910,8 +985,6 @@ const styles = StyleSheet.create({
     color: "#0F172A",
     marginTop: 1,
   },
-
-  /* Section Header */
   sectionHeader: {
     flexDirection: "row",
     alignItems: "center",
@@ -928,8 +1001,6 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     color: "#2563EB",
   },
-
-  /* 3. Quick Access Studio 2x2 Grid */
   studioGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -963,8 +1034,6 @@ const styles = StyleSheet.create({
     color: "#64748B",
     marginTop: 2,
   },
-
-  /* 4. Pathway Spotlight */
   pathwayCard: {
     backgroundColor: "#EFF6FF",
     borderRadius: 20,
@@ -1041,8 +1110,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "800",
   },
-
-  /* 5. Course Filter & Cards */
   filterBar: {
     marginBottom: 14,
   },
@@ -1050,10 +1117,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 12,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
   },
   filterTabActive: {
     backgroundColor: "#2563EB",
+    borderColor: "#2563EB",
   },
   filterTabText: {
     fontSize: 12.5,
@@ -1140,8 +1210,6 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     color: "#2563EB",
   },
-
-  /* 6. Mentors Carousel */
   mentorCard: {
     width: 244,
     backgroundColor: "#FFFFFF",
@@ -1180,10 +1248,6 @@ const styles = StyleSheet.create({
     color: "#334155",
     marginTop: 1,
   },
-  mentorCompany: {
-    fontSize: 11,
-    color: "#64748B",
-  },
   mentorSpecialty: {
     fontSize: 12.5,
     color: "#475569",
@@ -1209,8 +1273,36 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     color: "#2563EB",
   },
-
-  /* 7. Active Challenge */
+  emptyMentorSpotlight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 18,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    marginBottom: 24,
+  },
+  emptyMentorIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 13,
+    backgroundColor: "#EFF6FF",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  emptyMentorTitle: {
+    fontSize: 14.5,
+    fontWeight: "800",
+    color: "#0F172A",
+  },
+  emptyMentorSub: {
+    fontSize: 12,
+    color: "#64748B",
+    lineHeight: 17,
+    marginTop: 3,
+  },
   challengeCard: {
     backgroundColor: "#FFFFFF",
     borderRadius: 20,
@@ -1260,8 +1352,6 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     fontWeight: "800",
   },
-
-  /* 8. Study Guilds */
   guildsWrap: {
     gap: 10,
     marginBottom: 22,
@@ -1294,8 +1384,6 @@ const styles = StyleSheet.create({
     color: "#64748B",
     marginTop: 2,
   },
-
-  /* 9. Reflections & Mentor Callout */
   reflectionCard: {
     backgroundColor: "#0F172A",
     borderRadius: 20,

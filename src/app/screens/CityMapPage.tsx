@@ -81,8 +81,14 @@ const CityMapPage: React.FC<any> = ({ navigation }) => {
 
         {/* INTERACTIVE VERTICAL CITY DISTRICTS */}
         {pathway.stages.map((stage, index) => {
-          const isActive = stage.status === "active" && !isMentor;
+          const isActive = stage.status === "in-progress" && !isMentor;
           const isCompleted = stage.status === "completed";
+          const stageIcon =
+            stage.yearNumber === 1
+              ? "compass-outline"
+              : stage.yearNumber === 2
+              ? "construct-outline"
+              : "trophy-outline";
 
           return (
             <View key={stage.stageId}>
@@ -108,7 +114,7 @@ const CityMapPage: React.FC<any> = ({ navigation }) => {
                     ]}
                   >
                     <Ionicons
-                      name={stage.districtIcon as any}
+                      name={stageIcon as any}
                       size={20}
                       color="#FFFFFF"
                     />

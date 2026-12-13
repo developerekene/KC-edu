@@ -14,6 +14,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { authService } from "../redux/configration/auth.service";
 import appLogo from "../utils/Constants/appLogo";
 import BackButton from "../components/common/BackButton";
+import { CAREER_TRACKS } from "../utils/Constants/careerPathways";
+import { CareerTrackId } from "../utils/TypesAndInterface/TypesAndInterface";
 
 const CustomInput = ({
   label,
@@ -54,6 +56,9 @@ const SignupScreen: React.FC<any> = ({ navigation }) => {
     password: "",
     confirmPassword: "",
   });
+  const [selectedTrackId, setSelectedTrackId] = useState<CareerTrackId>(
+    "frontend-engineering"
+  );
 
   const [showPassword, setShowPassword] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -91,7 +96,10 @@ const SignupScreen: React.FC<any> = ({ navigation }) => {
     }
 
     setSubmitting(true);
-    const res = await authService.handleUserRegistration(formData);
+    const res = await authService.handleUserRegistration({
+      ...formData,
+      careerTrackId: selectedTrackId,
+    });
     setSubmitting(false);
 
     if (res?.success) {
@@ -204,6 +212,37 @@ const SignupScreen: React.FC<any> = ({ navigation }) => {
               handleInputChange("confirmPassword", text)
             }
           />
+
+          <View style={styles.inputGroup}>
+            <Text style={styles.label}>Primary Career Field</Text>
+            <Text style={styles.trackHelper}>
+              Personalizes your courses and 3-year roadmap (changeable anytime in Profile)
+            </Text>
+            <View style={styles.trackGrid}>
+              {CAREER_TRACKS.map((track) => {
+                const active = selectedTrackId === track.id;
+                return (
+                  <TouchableOpacity
+                    key={track.id}
+                    style={[
+                      styles.trackBtn,
+                      active && styles.trackBtnActive,
+                    ]}
+                    onPress={() => setSelectedTrackId(track.id)}
+                  >
+                    <Text
+                      style={[
+                        styles.trackBtnText,
+                        active && styles.trackBtnTextActive,
+                      ]}
+                    >
+                      {track.shortName}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
 
           <TouchableOpacity
             style={styles.termsRow}
@@ -372,6 +411,36 @@ const styles = StyleSheet.create({
   },
   eyeBtn: {
     padding: 6,
+  },
+  trackHelper: {
+    fontSize: 11.5,
+    color: "#64748B",
+    marginBottom: 8,
+  },
+  trackGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  trackBtn: {
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+    borderRadius: 10,
+    backgroundColor: "#F8FAFC",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+  },
+  trackBtnActive: {
+    backgroundColor: "#2563EB",
+    borderColor: "#2563EB",
+  },
+  trackBtnText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#334155",
+  },
+  trackBtnTextActive: {
+    color: "#FFFFFF",
   },
   termsRow: {
     flexDirection: "row",

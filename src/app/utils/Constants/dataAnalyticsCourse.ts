@@ -8,8 +8,8 @@ const dataAnalyticsCourse = {
     "Every high-performing tech team relies on trustworthy data to make product, growth, and engineering decisions. In this course, you will master SQL querying, multi-table joins, cohort aggregations, data cleaning, and clear metric storytelling.",
   level: "Beginner to Intermediate",
   title: "Data Analytics & SQL",
-  careerTrack: "fullstack-engineering" as const,
-  targetCareerStage: "year-2" as const,
+  careerTrack: "data-analytics" as const,
+  targetCareerStage: "year-1" as const,
   skillsTaught: [
     "SQL Queries",
     "Joins & Aggregations",

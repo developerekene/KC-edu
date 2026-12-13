@@ -33,60 +33,35 @@ export const MentorAnalyticsWallet: React.FC<MentorAnalyticsWalletProps> = ({
   const isMentor = Boolean(user.isLoggedIn && user.userType === "mentor");
 
   const [payoutModalOpen, setPayoutModalOpen] = useState(false);
-  const [method, setMethod] = useState<(typeof PAYOUT_METHODS)[number]>("Bank Transfer");
+  const [method, setMethod] =
+    useState<(typeof PAYOUT_METHODS)[number]>("Bank Transfer");
   const [destination, setDestination] = useState("");
   const [amountInput, setAmountInput] = useState("");
 
   const myCourses = useMemo(
     () =>
       allCourses.filter(
-        (c) => c.instructorId && user.uniqueId && c.instructorId === user.uniqueId
+        (c) =>
+          c.instructorId && user.uniqueId && c.instructorId === user.uniqueId
       ),
     [allCourses, user.uniqueId]
   );
 
-  // Use live mentor course metrics if published; otherwise show realistic preview telemetry
+  // Compute strictly from real published course sales & pricing (zero fake preview numbers)
   const analyticsRows = useMemo(() => {
-    if (myCourses.length > 0) {
-      return myCourses.map((c) => {
-        const sales = Math.max(c.salesCount || 0, 1);
-        const unitPrice = c.isFree ? 0 : Number(c.price || 29);
-        const gross = sales * unitPrice;
-        return {
-          id: c.id,
-          title: c.title,
-          enrollments: sales,
-          grossUsd: gross,
-          completionRate: Math.min(94, 68 + (c.modules?.length || 3) * 4),
-          rating: 4.9,
-          dropOffModule:
-            c.modules && c.modules.length > 1
-              ? c.modules[Math.min(1, c.modules.length - 1)].title
-              : "Module 2",
-        };
-      });
-    }
-
-    return [
-      {
-        id: "preview-fe-arch",
-        title: "React & TypeScript Component Systems (Preview)",
-        enrollments: 24,
-        grossUsd: 720,
-        completionRate: 82,
-        rating: 4.9,
-        dropOffModule: "Module 3 · Async State Patterns",
-      },
-      {
-        id: "preview-portfolio",
-        title: "Frontend Career Positioning & Case Studies (Preview)",
-        enrollments: 16,
-        grossUsd: 400,
-        completionRate: 88,
-        rating: 5.0,
-        dropOffModule: "Module 2 · Quantified Impact Metrics",
-      },
-    ];
+    return myCourses.map((c) => {
+      const sales = Math.max(0, Number(c.salesCount || 0));
+      const unitPrice = c.isFree ? 0 : Math.max(0, Number(c.price || 0));
+      const gross = Math.round(sales * unitPrice * 100) / 100;
+      return {
+        id: c.id,
+        title: c.title,
+        enrollments: sales,
+        grossUsd: gross,
+        moduleCount: c.modules?.length || 0,
+        priceLabel: c.isFree || unitPrice === 0 ? "Free" : `$${unitPrice.toFixed(2)}`,
+      };
+    });
   }, [myCourses]);
 
   const grossTotal = useMemo(
@@ -178,31 +153,31 @@ export const MentorAnalyticsWallet: React.FC<MentorAnalyticsWalletProps> = ({
         <View
           style={[
             styles.modeBadge,
-            { backgroundColor: isMentor ? "#D1FAE5" : "#FEF3C7" },
+            { backgroundColor: isMentor ? "#D1FAE5" : "#F1F5F9" },
           ]}
         >
           <Text
             style={[
               styles.modeBadgeText,
-              { color: isMentor ? "#047857" : "#92400E" },
+              { color: isMentor ? "#047857" : "#475569" },
             ]}
           >
-            {isMentor ? "Live Wallet" : "Preview"}
+            {isMentor ? "Live Wallet" : "Member"}
           </Text>
         </View>
       </View>
 
       {!isMentor && (
-        <View style={styles.previewBanner}>
-          <Ionicons name="sparkles-outline" size={16} color="#92400E" />
-          <Text style={styles.previewBannerText}>
-            Previewing the Mentor Revenue Dashboard. Complete your Mentor
-            criteria to publish courses and earn 85% net payouts.
+        <View style={styles.infoBanner}>
+          <Ionicons name="school-outline" size={16} color="#1D4ED8" />
+          <Text style={styles.infoBannerText}>
+            Complete your Mentor criteria to publish courses and earn 85% net
+            payouts on every enrollment.
           </Text>
         </View>
       )}
 
-      {/* Financial KPI Grid */}
+      {/* Real Financial KPI Grid */}
       <View style={styles.kpiHero}>
         <View style={{ flex: 1 }}>
           <Text style={styles.kpiEyebrow}>AVAILABLE FOR KYC PAYOUT (85% NET)</Text>
@@ -238,24 +213,18 @@ export const MentorAnalyticsWallet: React.FC<MentorAnalyticsWalletProps> = ({
           <Text style={styles.miniLbl}>Enrollments</Text>
         </View>
         <View style={styles.miniBox}>
-          <Text style={styles.miniVal}>4.9 ★</Text>
-          <Text style={styles.miniLbl}>Avg Rating</Text>
+          <Text style={styles.miniVal}>{myCourses.length}</Text>
+          <Text style={styles.miniLbl}>Published</Text>
         </View>
         <View style={styles.miniBox}>
-          <Text style={styles.miniVal}>
-            {myCourses.length > 0 ? myCourses.length : analyticsRows.length}
-          </Text>
-          <Text style={styles.miniLbl}>
-            {myCourses.length > 0 ? "Published" : "Sample"}
-          </Text>
+          <Text style={styles.miniVal}>85%</Text>
+          <Text style={styles.miniLbl}>Mentor Share</Text>
         </View>
       </View>
 
-      {/* Per-Course Funnel */}
+      {/* Per-Course Analytics */}
       <View style={styles.funnelHeader}>
-        <Text style={styles.sectionTitle}>
-          Course Completion Funnel & Module Drop-Off
-        </Text>
+        <Text style={styles.sectionTitle}>Your Published Courses</Text>
         {isMentor && onOpenCreateCourse && (
           <TouchableOpacity onPress={onOpenCreateCourse}>
             <Text style={styles.createLink}>+ New Course</Text>
@@ -263,36 +232,52 @@ export const MentorAnalyticsWallet: React.FC<MentorAnalyticsWalletProps> = ({
         )}
       </View>
 
-      <View style={styles.courseList}>
-        {analyticsRows.map((row) => (
-          <View key={row.id} style={styles.courseRow}>
-            <View style={styles.courseRowTop}>
-              <Text style={styles.courseTitle}>{row.title}</Text>
-              <Text style={styles.courseRev}>${row.grossUsd}</Text>
-            </View>
-            <Text style={styles.courseMeta}>
-              {row.enrollments} learners · ★ {row.rating.toFixed(1)} ·{" "}
-              {row.completionRate}% completion
+      {analyticsRows.length === 0 ? (
+        <View style={styles.emptyBox}>
+          <Text style={styles.emptyTitle}>No published courses yet</Text>
+          <Text style={styles.emptySub}>
+            {isMentor
+              ? "Publish your first course in Mentor Studio to track live enrollments and net revenue here."
+              : "Once you qualify as a Verified Mentor and publish a course, real enrollment and payout metrics will appear here."}
+          </Text>
+          <TouchableOpacity
+            style={styles.emptyCtaBtn}
+            onPress={() => {
+              if (isMentor && onOpenCreateCourse) onOpenCreateCourse();
+              else if (onOpenBecomeMentor) onOpenBecomeMentor();
+            }}
+          >
+            <Text style={styles.emptyCtaText}>
+              {isMentor
+                ? "+ Create Your First Course"
+                : "Start Mentor Qualification"}
             </Text>
-            <View style={styles.barTrack}>
-              <View
-                style={[
-                  styles.barFill,
-                  { width: `${row.completionRate}%` },
-                ]}
-              />
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <View style={styles.courseList}>
+          {analyticsRows.map((row) => (
+            <View key={row.id} style={styles.courseRow}>
+              <View style={styles.courseRowTop}>
+                <Text style={styles.courseTitle}>{row.title}</Text>
+                <Text style={styles.courseRev}>${row.grossUsd.toFixed(2)}</Text>
+              </View>
+              <Text style={styles.courseMeta}>
+                {row.enrollments} enrollment{row.enrollments === 1 ? "" : "s"} ·{" "}
+                {row.moduleCount} module{row.moduleCount === 1 ? "" : "s"} ·{" "}
+                {row.priceLabel}
+              </Text>
             </View>
-            <Text style={styles.dropOffHint}>
-              Primary drop-off checkpoint: {row.dropOffModule}
-            </Text>
-          </View>
-        ))}
-      </View>
+          ))}
+        </View>
+      )}
 
       {/* Payout Ledger */}
       {payouts.length > 0 && (
         <View style={styles.ledgerBox}>
-          <Text style={styles.sectionTitle}>Payout History ({payouts.length})</Text>
+          <Text style={styles.sectionTitle}>
+            Payout History ({payouts.length})
+          </Text>
           {payouts.map((p) => (
             <View key={p.id} style={styles.ledgerRow}>
               <View style={{ flex: 1 }}>
@@ -339,7 +324,10 @@ export const MentorAnalyticsWallet: React.FC<MentorAnalyticsWalletProps> = ({
                 return (
                   <TouchableOpacity
                     key={m}
-                    style={[styles.methodChip, active && styles.methodChipActive]}
+                    style={[
+                      styles.methodChip,
+                      active && styles.methodChipActive,
+                    ]}
                     onPress={() => setMethod(m)}
                   >
                     <Text
@@ -361,7 +349,7 @@ export const MentorAnalyticsWallet: React.FC<MentorAnalyticsWalletProps> = ({
               keyboardType="numeric"
               value={amountInput}
               onChangeText={(txt: string) => setAmountInput(txt)}
-              placeholder="e.g., 150.00"
+              placeholder="e.g., 50.00"
               placeholderTextColor="#94A3B8"
             />
 
@@ -373,7 +361,7 @@ export const MentorAnalyticsWallet: React.FC<MentorAnalyticsWalletProps> = ({
               autoCapitalize="none"
               value={destination}
               onChangeText={(txt: string) => setDestination(txt)}
-              placeholder="e.g., mentor@bank.com or IBAN ending 4821"
+              placeholder="Enter payout email or bank account reference"
               placeholderTextColor="#94A3B8"
             />
 
@@ -435,21 +423,21 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
     fontWeight: "800",
   },
-  previewBanner: {
+  infoBanner: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: "#FFFBEB",
+    backgroundColor: "#EFF6FF",
     borderRadius: 10,
     padding: 10,
     borderWidth: 1,
-    borderColor: "#FDE68A",
+    borderColor: "#BFDBFE",
     marginBottom: 12,
   },
-  previewBannerText: {
+  infoBannerText: {
     flex: 1,
     fontSize: 11.5,
-    color: "#92400E",
+    color: "#1E3A8A",
     lineHeight: 17,
   },
   kpiHero: {
@@ -533,6 +521,37 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     color: "#047857",
   },
+  emptyBox: {
+    backgroundColor: "#F8FAFC",
+    borderRadius: 12,
+    padding: 15,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    gap: 6,
+  },
+  emptyTitle: {
+    fontSize: 13.5,
+    fontWeight: "800",
+    color: "#0F172A",
+  },
+  emptySub: {
+    fontSize: 12,
+    color: "#64748B",
+    lineHeight: 18,
+  },
+  emptyCtaBtn: {
+    alignSelf: "flex-start",
+    backgroundColor: "#047857",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 9,
+    marginTop: 4,
+  },
+  emptyCtaText: {
+    color: "#FFFFFF",
+    fontSize: 12,
+    fontWeight: "800",
+  },
   courseList: {
     gap: 9,
   },
@@ -563,22 +582,6 @@ const styles = StyleSheet.create({
   courseMeta: {
     fontSize: 11.5,
     color: "#475569",
-  },
-  barTrack: {
-    height: 7,
-    backgroundColor: "#E2E8F0",
-    borderRadius: 999,
-    overflow: "hidden",
-    marginTop: 2,
-  },
-  barFill: {
-    height: "100%",
-    backgroundColor: "#10B981",
-    borderRadius: 999,
-  },
-  dropOffHint: {
-    fontSize: 11,
-    color: "#64748B",
   },
   ledgerBox: {
     marginTop: 14,
