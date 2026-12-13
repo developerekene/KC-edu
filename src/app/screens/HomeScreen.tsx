@@ -19,6 +19,7 @@ import { useSelector } from "react-redux";
 import { RootState } from "../redux/store";
 import { authService } from "../redux/configration/auth.service";
 import navbarLogo from "../utils/Constants/navbarLogo";
+import { computePathwayProgress } from "../utils/Constants/careerPathways";
 
 const HomeScreen: React.FC<any> = ({ navigation, route }) => {
   const insets = useSafeAreaInsets();
@@ -324,6 +325,7 @@ const HomeScreen: React.FC<any> = ({ navigation, route }) => {
 
   const isMentor = user?.isLoggedIn && user?.userType === "mentor";
   const topCourses = allCourses && allCourses.length > 0 ? allCourses : newCourseArray;
+  const pathwaySummary = computePathwayProgress(user, topCourses);
 
   const CourseCard = ({ item }: { item: any }) => {
     const isPaid = typeof item.price === "number" && item.price > 0;
@@ -414,6 +416,28 @@ const HomeScreen: React.FC<any> = ({ navigation, route }) => {
             <Text style={{ fontSize: 12, fontWeight: "700", color: isMentor ? "#059669" : "#2563EB", marginTop: 2 }}>
               {isAuthenticated ? (isMentor ? "Mentor" : "Member") : ""}
             </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={() => {
+              closeMenu();
+              navigation.navigate("PathwayScreen");
+            }}
+            style={styles.menuItem}
+          >
+            <Ionicons name="trending-up-outline" size={20} />
+            <Text style={styles.menuText}>My Pathway</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={() => {
+              closeMenu();
+              navigation.navigate("CityMapPage");
+            }}
+            style={styles.menuItem}
+          >
+            <Ionicons name="map-outline" size={20} />
+            <Text style={styles.menuText}>City Career Map</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -553,6 +577,68 @@ const HomeScreen: React.FC<any> = ({ navigation, route }) => {
           </Text>
         </View>
 
+        {/* STRUCTURED CAREER PATHWAY CARD */}
+        <View style={styles.pathwayCard}>
+          <View style={styles.pathwayCardTop}>
+            <View
+              style={[
+                styles.pathwayRankBadge,
+                { backgroundColor: pathwaySummary.rank.bg },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.pathwayRankText,
+                  { color: pathwaySummary.rank.color },
+                ]}
+              >
+                {pathwaySummary.rank.title.toUpperCase()}
+              </Text>
+            </View>
+            <Text style={styles.pathwayTimelineText}>
+              {pathwaySummary.profile.targetYears}-Year Pathway
+            </Text>
+          </View>
+
+          <Text style={styles.pathwayTitle}>
+            {pathwaySummary.profile.currentRoleTitle} →{" "}
+            {pathwaySummary.profile.targetRoleTitle}
+          </Text>
+
+          <View style={styles.pathwayBarBg}>
+            <View
+              style={[
+                styles.pathwayBarFill,
+                { width: `${pathwaySummary.readinessPct}%` as any },
+              ]}
+            />
+          </View>
+
+          <Text style={styles.pathwayMetaText}>
+            {pathwaySummary.readinessPct}% Ready ·{" "}
+            {pathwaySummary.nextMilestone
+              ? `Next: ${pathwaySummary.nextMilestone.title}`
+              : "All roadmap milestones completed!"}
+          </Text>
+
+          <View style={styles.pathwayBtnRow}>
+            <TouchableOpacity
+              style={[styles.primaryBtn, { flex: 1, marginTop: 0 }]}
+              onPress={() => navigation.navigate("PathwayScreen")}
+            >
+              <Text style={styles.primaryBtnText}>
+                Open {pathwaySummary.profile.targetYears}-Year Pathway →
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.pathwayMapBtn}
+              onPress={() => navigation.navigate("CityMapPage")}
+            >
+              <Ionicons name="map-outline" size={18} color="#1D4ED8" />
+            </TouchableOpacity>
+          </View>
+        </View>
+
         {/* COURSES */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Top Courses</Text>
@@ -598,7 +684,7 @@ const HomeScreen: React.FC<any> = ({ navigation, route }) => {
             <Text style={styles.quickText}>Reflections</Text>
           </TouchableOpacity>
 
-          {/* <TouchableOpacity
+          <TouchableOpacity
             style={styles.quickCard}
             onPress={() => {
               navigation.navigate("CityMapPage");
@@ -606,7 +692,7 @@ const HomeScreen: React.FC<any> = ({ navigation, route }) => {
           >
             <Ionicons name="map-outline" size={20} color="#0F172A" />
             <Text style={styles.quickText}>City Map</Text>
-          </TouchableOpacity> */}
+          </TouchableOpacity>
         </View>
 
         {/* ACTIVE CHALLENGE */}
@@ -1033,23 +1119,24 @@ const styles = StyleSheet.create({
   menuItem: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 14,
+    paddingVertical: 12,
     gap: 12,
     backgroundColor: "#EEF2FF",
-    marginBottom: 25,
+    marginBottom: 14,
     padding: 10,
+    borderRadius: 10,
     fontWeight: "900",
   },
 
   menuText: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: "700",
     color: "#0F172A",
   },
   profileSection: {
     alignItems: "center",
-    marginBottom: 24,
-    marginTop: 20,
+    marginBottom: 18,
+    marginTop: 14,
   },
 
   profileAvatar: {
@@ -1097,5 +1184,58 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderTopWidth: 1,
     borderTopColor: "#E5E7EB",
+  },
+  pathwayCard: {
+    backgroundColor: "#EFF6FF",
+    borderRadius: 18,
+    padding: 16,
+    marginBottom: 22,
+    borderWidth: 1,
+    borderColor: "#BFDBFE",
+  },
+  pathwayCardTop: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 8,
+  },
+  pathwayRankBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  pathwayRankText: { fontSize: 10, fontWeight: "900" },
+  pathwayTimelineText: { fontSize: 12, fontWeight: "800", color: "#1D4ED8" },
+  pathwayTitle: {
+    fontSize: 16,
+    fontWeight: "900",
+    color: "#0F172A",
+    marginBottom: 10,
+  },
+  pathwayBarBg: {
+    height: 8,
+    backgroundColor: "#CBD5E1",
+    borderRadius: 999,
+    overflow: "hidden",
+  },
+  pathwayBarFill: {
+    height: "100%",
+    backgroundColor: "#2563EB",
+    borderRadius: 999,
+  },
+  pathwayMetaText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#334155",
+    marginTop: 8,
+    marginBottom: 12,
+  },
+  pathwayBtnRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  pathwayMapBtn: {
+    backgroundColor: "#DBEAFE",
+    padding: 12,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

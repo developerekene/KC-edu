@@ -8,6 +8,9 @@ const criticalThinkingCourse = {
     "Critical thinking is the disciplined skill of questioning assumptions, evaluating evidence objectively, and reasoning through complex problems before jumping to conclusions. In this course, you’ll learn how to separate emotion from logic, dissect deductive and inductive arguments, recognize common cognitive biases and fallacies, and apply structured frameworks to real-world decisions.",
   level: "Beginner",
   title: "Critical Thinking",
+  careerTrack: "critical-thinking-leadership" as const,
+  targetCareerStage: "year-3" as const,
+  skillsTaught: ["Logic & Reasoning", "Bias Detection", "Decision Frameworks", "Root-Cause Analysis"],
   modules: [
     {
       id: "critical-thinking-module-1",

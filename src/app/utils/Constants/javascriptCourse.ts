@@ -8,6 +8,9 @@ const javascriptCourse = {
     "JavaScript is the programming language of the web. While HTML builds the structure and CSS defines the look, JavaScript powers interactivity, data handling, and application logic. In this course, you’ll progress from core programming fundamentals and control flow to reusable functions, data modeling, and manipulating live web pages.",
   level: "Beginner",
   title: "JavaScript",
+  careerTrack: "frontend-engineering" as const,
+  targetCareerStage: "year-1" as const,
+  skillsTaught: ["JavaScript ES6+", "Control Flow", "Functions & Arrays", "DOM & Events"],
   modules: [
     {
       id: "javascript-module-1",

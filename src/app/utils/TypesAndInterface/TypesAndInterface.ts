@@ -40,6 +40,46 @@ export type MentorProfile = {
     approvedAt: string;
 };
 
+export type CareerLevel =
+    | "Intern"
+    | "Junior"
+    | "Intermediate"
+    | "Senior"
+    | "Lead / Mentor";
+
+export type CareerTrackId =
+    | "frontend-engineering"
+    | "fullstack-engineering"
+    | "product-design"
+    | "critical-thinking-leadership";
+
+export type CareerStageId = "year-1" | "year-2" | "year-3";
+
+export type WorkExperienceEntry = {
+    id: string;
+    company: string;
+    roleTitle: string;
+    level?: CareerLevel;
+    startDate: string;
+    endDate?: string;
+    isCurrent?: boolean;
+    summary?: string;
+    achievements: string[];
+    skillsUsed: string[];
+};
+
+export type CareerProfile = {
+    trackId: CareerTrackId;
+    currentRoleTitle: string;
+    currentLevel: CareerLevel;
+    targetRoleTitle: string;
+    targetLevel: CareerLevel;
+    targetYears: 1 | 2 | 3;
+    positioningStatement?: string;
+    completedPathwayMilestones: string[];
+    updatedAt?: string;
+};
+
 export type UserType = {
     firstName: string;
     lastName: string;
@@ -83,6 +123,10 @@ export type UserType = {
     notificationPreferences: {
         email: boolean;
     };
+
+    // Career Positioning & Work Experience
+    careerProfile?: CareerProfile | null;
+    workExperience?: WorkExperienceEntry[];
 
     // Learning & Mentor Progression
     completedModules?: Record<string, string[]>;
@@ -154,4 +198,7 @@ export interface Course {
     instructorName?: string;
     salesCount?: number;
     createdAt?: string;
+    careerTrack?: CareerTrackId;
+    targetCareerStage?: CareerStageId;
+    skillsTaught?: string[];
 }

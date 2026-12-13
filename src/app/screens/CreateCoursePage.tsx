@@ -12,10 +12,20 @@ import Toast from "react-native-toast-message";
 import { useSelector } from "react-redux";
 import { RootState } from "../redux/store";
 import { authService } from "../redux/configration/auth.service";
-import { Course, Module } from "../utils/TypesAndInterface/TypesAndInterface";
+import {
+  CareerStageId,
+  CareerTrackId,
+  Course,
+  Module,
+} from "../utils/TypesAndInterface/TypesAndInterface";
+import {
+  CAREER_TRACKS,
+  STAGE_LABELS,
+} from "../utils/Constants/careerPathways";
 
 const COLOR_PRESETS = ["#EEF2FF", "#DBEAFE", "#DCFCE7", "#FEF3C7", "#FCE7F3"];
 const LEVEL_PRESETS = ["Beginner", "Intermediate", "Advanced"];
+const STAGE_OPTIONS: CareerStageId[] = ["year-1", "year-2", "year-3"];
 
 const CreateCoursePage: React.FC<any> = ({ navigation }) => {
   const user = useSelector((state: RootState) => state.user);
@@ -25,6 +35,12 @@ const CreateCoursePage: React.FC<any> = ({ navigation }) => {
   const [description, setDescription] = useState("");
   const [intro, setIntro] = useState("");
   const [level, setLevel] = useState("Beginner");
+  const [careerTrack, setCareerTrack] = useState<CareerTrackId>(
+    "frontend-engineering"
+  );
+  const [targetCareerStage, setTargetCareerStage] =
+    useState<CareerStageId>("year-2");
+  const [skillsTaughtText, setSkillsTaughtText] = useState("");
   const [color, setColor] = useState("#EEF2FF");
   const [estimatedTime, setEstimatedTime] = useState("2h 30m");
   const [isFree, setIsFree] = useState(false);
@@ -161,12 +177,23 @@ const CreateCoursePage: React.FC<any> = ({ navigation }) => {
             },
           ];
 
+    const parsedSkillsTaught = skillsTaughtText
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+
     const newCourse: Course = {
       id: `course-${Date.now()}`,
       title: title.trim(),
       description: description.trim(),
       intro: intro.trim() || description.trim(),
       level,
+      careerTrack,
+      targetCareerStage,
+      skillsTaught:
+        parsedSkillsTaught.length > 0
+          ? parsedSkillsTaught
+          : [title.trim()],
       color,
       estimatedTime: estimatedTime.trim() || "2h",
       price: parsedPrice,
@@ -250,6 +277,60 @@ const CreateCoursePage: React.FC<any> = ({ navigation }) => {
             </TouchableOpacity>
           ))}
         </View>
+
+        <Text style={styles.label}>Career Pathway Track</Text>
+        <View style={styles.chipRow}>
+          {CAREER_TRACKS.map((track) => (
+            <TouchableOpacity
+              key={track.id}
+              style={[
+                styles.chip,
+                careerTrack === track.id && styles.chipActive,
+              ]}
+              onPress={() => setCareerTrack(track.id)}
+            >
+              <Text
+                style={[
+                  styles.chipText,
+                  careerTrack === track.id && styles.chipTextActive,
+                ]}
+              >
+                {track.shortName}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <Text style={styles.label}>Target Career Stage (Auto-Maps to Roadmaps)</Text>
+        <View style={styles.chipRow}>
+          {STAGE_OPTIONS.map((stg) => (
+            <TouchableOpacity
+              key={stg}
+              style={[
+                styles.chip,
+                targetCareerStage === stg && styles.chipActive,
+              ]}
+              onPress={() => setTargetCareerStage(stg)}
+            >
+              <Text
+                style={[
+                  styles.chipText,
+                  targetCareerStage === stg && styles.chipTextActive,
+                ]}
+              >
+                {STAGE_LABELS[stg]}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <Text style={styles.label}>Skills Unlocked (comma-separated)</Text>
+        <TextInput
+          value={skillsTaughtText}
+          onChangeText={setSkillsTaughtText}
+          placeholder="e.g., React, TypeScript, State Architecture, Testing"
+          style={styles.input}
+        />
 
         <Text style={styles.label}>Card Theme Color</Text>
         <View style={styles.chipRow}>

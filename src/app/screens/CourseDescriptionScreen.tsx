@@ -12,6 +12,11 @@ import { useSelector } from "react-redux";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { RootState } from "../redux/store";
 import { authService } from "../redux/configration/auth.service";
+import {
+  getCareerTrack,
+  STAGE_LABELS,
+} from "../utils/Constants/careerPathways";
+import { CareerStageId } from "../utils/TypesAndInterface/TypesAndInterface";
 
 type Props = {
   route: any;
@@ -122,6 +127,40 @@ const CourseDescriptionScreen: React.FC<Props> = ({ route, navigation }) => {
             <Text style={styles.metaValue}>{course.modules.length}</Text>
           </View>
         </View>
+
+        {(course.careerTrack || course.targetCareerStage || course.skillsTaught?.length) && (
+          <View style={styles.pathwayFitCard}>
+            <Text style={styles.pathwayFitLabel}>CAREER PATHWAY FIT</Text>
+            <Text style={styles.pathwayFitTitle}>
+              {course.careerTrack
+                ? getCareerTrack(course.careerTrack).name
+                : "Career Track"}
+              {course.targetCareerStage
+                ? ` · ${STAGE_LABELS[course.targetCareerStage as CareerStageId] || course.targetCareerStage}`
+                : ""}
+            </Text>
+            {course.skillsTaught?.length > 0 && (
+              <View style={styles.skillTagRow}>
+                {course.skillsTaught.map((sk: string, idx: number) => (
+                  <View key={idx} style={styles.skillTag}>
+                    <Text style={styles.skillTagText}>{sk}</Text>
+                  </View>
+                ))}
+              </View>
+            )}
+            <TouchableOpacity
+              onPress={() =>
+                navigation.navigate("PathwayScreen", {
+                  stageId: course.targetCareerStage || "year-1",
+                })
+              }
+            >
+              <Text style={styles.viewPathwayLink}>
+                View on 3-Year Career Pathway →
+              </Text>
+            </TouchableOpacity>
+          </View>
+        )}
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>What You’ll Learn</Text>
@@ -306,4 +345,45 @@ const styles = StyleSheet.create({
   },
   modalPriceLabel: { fontSize: 14, fontWeight: "700", color: "#334155" },
   modalPriceVal: { fontSize: 18, fontWeight: "900", color: "#0F172A" },
+  pathwayFitCard: {
+    backgroundColor: "#EFF6FF",
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 22,
+    borderWidth: 1,
+    borderColor: "#BFDBFE",
+  },
+  pathwayFitLabel: {
+    fontSize: 10,
+    fontWeight: "900",
+    color: "#2563EB",
+    letterSpacing: 0.6,
+  },
+  pathwayFitTitle: {
+    fontSize: 14,
+    fontWeight: "800",
+    color: "#0F172A",
+    marginTop: 4,
+  },
+  skillTagRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+    marginTop: 10,
+  },
+  skillTag: {
+    backgroundColor: "#FFFFFF",
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#CBD5E1",
+  },
+  skillTagText: { fontSize: 11, fontWeight: "700", color: "#1E293B" },
+  viewPathwayLink: {
+    marginTop: 10,
+    fontSize: 12,
+    fontWeight: "800",
+    color: "#1D4ED8",
+  },
 });

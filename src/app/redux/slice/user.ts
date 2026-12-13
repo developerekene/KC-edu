@@ -1,11 +1,13 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
+  CareerProfile,
   ExpertiseEvidenceRecord,
   KycVerificationRecord,
   MentorProfile,
   PassedTestRecord,
   UserType,
+  WorkExperienceEntry,
 } from "../../utils/TypesAndInterface/TypesAndInterface";
 
 const STORAGE_KEY = "@user_data";
@@ -54,6 +56,8 @@ export const initialUserState: UserType = {
     email: true,
   },
 
+  careerProfile: null,
+  workExperience: [],
   completedModules: {},
   completedCourses: [],
   passedTests: [],
@@ -115,6 +119,12 @@ export const userSlice = createSlice({
         role:
           action.payload.role ||
           (normalizedUserType === "mentor" ? "Mentor" : "Member"),
+        careerProfile:
+          action.payload.careerProfile !== undefined
+            ? action.payload.careerProfile
+            : state.careerProfile ?? null,
+        workExperience:
+          action.payload.workExperience ?? state.workExperience ?? [],
         completedModules:
           action.payload.completedModules ?? state.completedModules ?? {},
         completedCourses:
@@ -226,6 +236,64 @@ export const userSlice = createSlice({
         enrolled.push(action.payload);
       }
       state.enrolledCourses = enrolled;
+      saveUserToStorage(state);
+    },
+
+    setCareerProfile(state, action: PayloadAction<CareerProfile>) {
+      state.careerProfile = action.payload;
+      saveUserToStorage(state);
+    },
+
+    togglePathwayMilestone(state, action: PayloadAction<string>) {
+      const milestoneId = action.payload;
+      const currentProfile: CareerProfile = state.careerProfile || {
+        trackId: "frontend-engineering",
+        currentRoleTitle: "Intern Frontend Engineer",
+        currentLevel: "Intern",
+        targetRoleTitle: "Intermediate Frontend Engineer",
+        targetLevel: "Intermediate",
+        targetYears: 3,
+        completedPathwayMilestones: [],
+      };
+      const existing = currentProfile.completedPathwayMilestones || [];
+      const updated = existing.includes(milestoneId)
+        ? existing.filter((id) => id !== milestoneId)
+        : [...existing, milestoneId];
+
+      state.careerProfile = {
+        ...currentProfile,
+        completedPathwayMilestones: updated,
+        updatedAt: new Date().toISOString(),
+      };
+      saveUserToStorage(state);
+    },
+
+    upsertWorkExperience(state, action: PayloadAction<WorkExperienceEntry>) {
+      const list = state.workExperience ? [...state.workExperience] : [];
+      const idx = list.findIndex((item) => item.id === action.payload.id);
+      if (idx >= 0) {
+        list[idx] = action.payload;
+      } else {
+        list.unshift(action.payload);
+      }
+      state.workExperience = list;
+      // Also merge newly added work skills into profile skills
+      if (action.payload.skillsUsed?.length) {
+        const mergedSkills = [...(state.skills || [])];
+        for (const sk of action.payload.skillsUsed) {
+          if (sk && !mergedSkills.includes(sk)) {
+            mergedSkills.push(sk);
+          }
+        }
+        state.skills = mergedSkills;
+      }
+      saveUserToStorage(state);
+    },
+
+    removeWorkExperience(state, action: PayloadAction<string>) {
+      state.workExperience = (state.workExperience || []).filter(
+        (item) => item.id !== action.payload
+      );
       saveUserToStorage(state);
     },
 
@@ -343,6 +411,10 @@ export const {
   markChallengeCompleted,
   purchaseCourseSuccess,
   enrollInCourse,
+  setCareerProfile,
+  togglePathwayMilestone,
+  upsertWorkExperience,
+  removeWorkExperience,
   setKycVerification,
   setExpertiseEvidence,
   upgradeToMentorState,

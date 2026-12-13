@@ -10,6 +10,9 @@ const newCourseArray = [
     intro: "HTML and CSS are the core building blocks of the web. HTML provides structure while CSS controls layout and design. In this course, you’ll learn how to create well-structured, accessible web pages and style them into responsive, visually appealing websites that work across devices.",
     level: "Beginner",
     title: "HTML & CSS",
+    careerTrack: "frontend-engineering" as const,
+    targetCareerStage: "year-1" as const,
+    skillsTaught: ["Semantic HTML5", "Flexbox", "CSS Grid", "Responsive Design", "Accessibility"],
     modules: [
       {
         id: "html-css-module-1",

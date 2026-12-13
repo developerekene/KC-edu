@@ -19,6 +19,10 @@ import { auth, db } from "../../../firebase";
 import {
   logoutUser,
   setUser,
+  setCareerProfile,
+  togglePathwayMilestone,
+  upsertWorkExperience,
+  removeWorkExperience,
   setKycVerification,
   setExpertiseEvidence,
   upgradeToMentorState,
@@ -29,16 +33,19 @@ import {
 import { store } from "../store";
 import Toast from "react-native-toast-message";
 import {
+  CareerProfile,
   Course,
   ExpertiseEvidenceRecord,
   KycVerificationRecord,
   MentorProfile,
+  WorkExperienceEntry,
 } from "../../utils/TypesAndInterface/TypesAndInterface";
 import {
   addCourse,
   incrementCourseSales,
   loadCustomCoursesFromStorage,
 } from "../slice/coursesSlice";
+import { calculateTotalWorkExperienceYears } from "../../utils/Constants/careerPathways";
 
 const getCurrentDateTime = () => {
   const now = new Date();
@@ -138,7 +145,13 @@ export function getMentorEligibility(user: any) {
   );
 
   const ext = user?.expertiseEvidence;
-  const yearsExp = Number(ext?.yearsExperience || 0);
+  const loggedWorkYears = calculateTotalWorkExperienceYears(
+    user?.workExperience
+  );
+  const yearsExp = Math.max(
+    Number(ext?.yearsExperience || 0),
+    loggedWorkYears
+  );
   const hasExtCredential = Boolean(
     ext?.credentialTitle?.trim() &&
       (ext?.credentialUrl?.trim() || ext?.documentName?.trim())
@@ -536,6 +549,8 @@ export class AuthService {
         {
           user: {
             primaryInformation: {
+              careerProfile: stateUser.careerProfile || null,
+              workExperience: stateUser.workExperience || [],
               completedModules: stateUser.completedModules || {},
               completedCourses: stateUser.completedCourses || [],
               passedTests: stateUser.passedTests || [],
@@ -550,6 +565,160 @@ export class AuthService {
     } catch (error) {
       console.warn("Could not sync progress to Firestore:", error);
     }
+  }
+
+  async saveCareerProfile(profile: CareerProfile) {
+    try {
+      const updatedProfile: CareerProfile = {
+        ...profile,
+        updatedAt: new Date().toISOString(),
+      };
+      store.dispatch(setCareerProfile(updatedProfile));
+
+      const currentUser = auth.currentUser;
+      if (currentUser) {
+        const userDocRef = doc(db, "droidaccount", currentUser.uid);
+        setDoc(
+          userDocRef,
+          {
+            user: {
+              primaryInformation: {
+                careerProfile: updatedProfile,
+              },
+            },
+          },
+          { merge: true }
+        ).catch((err) =>
+          console.warn("Career profile remote sync deferred:", err)
+        );
+      }
+
+      Toast.show({
+        type: "success",
+        text1: "Career Pathway Updated",
+        text2: `Your ${updatedProfile.targetYears}-year roadmap to ${updatedProfile.targetRoleTitle} is ready.`,
+      });
+      return { success: true, data: updatedProfile };
+    } catch (error: any) {
+      Toast.show({
+        type: "error",
+        text1: "Save Failed",
+        text2: error?.message || "Unable to update career profile.",
+      });
+      return { success: false, error: error?.message };
+    }
+  }
+
+  async toggleCareerMilestone(milestoneId: string) {
+    store.dispatch(togglePathwayMilestone(milestoneId));
+    const updatedProfile = store.getState().user.careerProfile;
+    const currentUser = auth.currentUser;
+    if (currentUser && updatedProfile) {
+      const userDocRef = doc(db, "droidaccount", currentUser.uid);
+      setDoc(
+        userDocRef,
+        {
+          user: {
+            primaryInformation: {
+              careerProfile: updatedProfile,
+            },
+          },
+        },
+        { merge: true }
+      ).catch((err) => console.warn("Milestone sync deferred:", err));
+    }
+  }
+
+  async saveWorkExperienceEntry(entry: WorkExperienceEntry) {
+    try {
+      if (!entry.company.trim() || !entry.roleTitle.trim()) {
+        throw new Error("Please enter both company name and role title.");
+      }
+      if (!entry.startDate.trim()) {
+        throw new Error("Please enter a start date (e.g., 2025-01).");
+      }
+
+      const cleanEntry: WorkExperienceEntry = {
+        ...entry,
+        id: entry.id || `exp-${Date.now()}`,
+        company: entry.company.trim(),
+        roleTitle: entry.roleTitle.trim(),
+        startDate: entry.startDate.trim(),
+        endDate: entry.isCurrent
+          ? "Present"
+          : entry.endDate?.trim() || "Present",
+        summary: entry.summary?.trim() || "",
+        achievements: (entry.achievements || [])
+          .map((a) => a.trim())
+          .filter(Boolean),
+        skillsUsed: (entry.skillsUsed || [])
+          .map((s) => s.trim())
+          .filter(Boolean),
+      };
+
+      store.dispatch(upsertWorkExperience(cleanEntry));
+
+      const stateUser = store.getState().user;
+      const currentUser = auth.currentUser;
+      if (currentUser) {
+        const userDocRef = doc(db, "droidaccount", currentUser.uid);
+        setDoc(
+          userDocRef,
+          {
+            user: {
+              primaryInformation: {
+                workExperience: stateUser.workExperience || [],
+                skills: stateUser.skills || [],
+              },
+            },
+          },
+          { merge: true }
+        ).catch((err) =>
+          console.warn("Work experience remote sync deferred:", err)
+        );
+      }
+
+      Toast.show({
+        type: "success",
+        text1: "Work Experience Saved",
+        text2: `${cleanEntry.roleTitle} at ${cleanEntry.company} updated.`,
+      });
+      return { success: true, data: cleanEntry };
+    } catch (error: any) {
+      Toast.show({
+        type: "error",
+        text1: "Save Failed",
+        text2: error?.message || "Unable to save work experience.",
+      });
+      return { success: false, error: error?.message };
+    }
+  }
+
+  async deleteWorkExperienceEntry(entryId: string) {
+    store.dispatch(removeWorkExperience(entryId));
+    const stateUser = store.getState().user;
+    const currentUser = auth.currentUser;
+    if (currentUser) {
+      const userDocRef = doc(db, "droidaccount", currentUser.uid);
+      setDoc(
+        userDocRef,
+        {
+          user: {
+            primaryInformation: {
+              workExperience: stateUser.workExperience || [],
+            },
+          },
+        },
+        { merge: true }
+      ).catch((err) =>
+        console.warn("Work experience delete sync deferred:", err)
+      );
+    }
+    Toast.show({
+      type: "success",
+      text1: "Experience Removed",
+      text2: "Your work timeline has been updated.",
+    });
   }
 
   async resendAndRefreshEmailVerification() {
