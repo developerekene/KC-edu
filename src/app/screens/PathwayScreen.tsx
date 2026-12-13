@@ -155,6 +155,35 @@ const PathwayScreen: React.FC<any> = ({ navigation, route }) => {
     return m.completed ? "Marked Completed ✓" : "Mark Milestone Complete";
   };
 
+  if (!user?.isLoggedIn) {
+    return (
+      <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => navigation.goBack()}>
+            <Text style={styles.back}>← Back</Text>
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>My Career Pathway</Text>
+          <View style={{ width: 22 }} />
+        </View>
+        <View style={{ margin: 20, backgroundColor: "#FFFFFF", borderRadius: 18, padding: 24, alignItems: "center", borderWidth: 1, borderColor: "#E2E8F0" }}>
+          <Ionicons name="lock-closed-outline" size={30} color="#2563EB" />
+          <Text style={{ fontSize: 17, fontWeight: "800", color: "#0F172A", marginTop: 10 }}>
+            Sign In to Track Your Career Pathway
+          </Text>
+          <Text style={{ fontSize: 13, color: "#64748B", textAlign: "center", marginTop: 6, marginBottom: 16, lineHeight: 19 }}>
+            Sign in to customize your 3-year roadmap, check off milestones, and unlock Mentor readiness.
+          </Text>
+          <TouchableOpacity
+            style={{ backgroundColor: "#2563EB", paddingHorizontal: 20, paddingVertical: 12, borderRadius: 11 }}
+            onPress={() => navigation.navigate("LoginScreen")}
+          >
+            <Text style={{ color: "#FFFFFF", fontWeight: "700", fontSize: 13.5 }}>Sign In / Sign Up →</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
       {/* HEADER */}

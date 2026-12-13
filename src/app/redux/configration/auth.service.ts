@@ -564,6 +564,9 @@ export class AuthService {
               cohortMemberships: stateUser.cohortMemberships || {},
               issuedCertificates: stateUser.issuedCertificates || [],
               jobGapAnalyses: stateUser.jobGapAnalyses || [],
+              notifications: stateUser.notifications || [],
+              pushNotificationPreferences:
+                stateUser.pushNotificationPreferences || null,
               completedModules: stateUser.completedModules || {},
               completedCourses: stateUser.completedCourses || [],
               passedTests: stateUser.passedTests || [],

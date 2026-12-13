@@ -9,6 +9,7 @@ import {
 import { useSelector } from "react-redux";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { RootState } from "../../redux/store";
+import { requireAuthAccess } from "../../utils/notificationService";
 
 type Props = {
   route: any;
@@ -19,6 +20,51 @@ const CoursePlayerScreen: React.FC<Props> = ({ route, navigation }) => {
   const insets = useSafeAreaInsets();
   const { course } = route.params;
   const user = useSelector((state: RootState) => state.user);
+
+  if (!user?.isLoggedIn) {
+    return (
+      <View
+        style={[
+          styles.container,
+          {
+            paddingTop: Math.max(insets.top, 20) + 36,
+            paddingHorizontal: 24,
+            justifyContent: "center",
+            alignItems: "center",
+          },
+        ]}
+      >
+        <Text style={{ fontSize: 22, fontWeight: "900", color: "#0F172A", marginBottom: 8 }}>
+          Sign In Required
+        </Text>
+        <Text
+          style={{
+            fontSize: 14,
+            color: "#64748B",
+            textAlign: "center",
+            lineHeight: 20,
+            marginBottom: 20,
+          }}
+        >
+          Please sign in to take courses, watch lessons, and track your learning progress.
+        </Text>
+        <TouchableOpacity
+          style={{
+            backgroundColor: "#2563EB",
+            paddingHorizontal: 22,
+            paddingVertical: 13,
+            borderRadius: 12,
+          }}
+          onPress={() => requireAuthAccess(navigation, false, "courses")}
+        >
+          <Text style={{ color: "#FFFFFF", fontWeight: "800", fontSize: 15 }}>
+            Sign In to Start Course
+          </Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
   const completedModules = user?.completedModules?.[course.id] || [];
   const totalModules = course.modules?.length || 0;
   const pct =

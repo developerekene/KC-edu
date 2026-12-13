@@ -17,6 +17,7 @@ import {
   STAGE_LABELS,
 } from "../utils/Constants/careerPathways";
 import { CareerStageId } from "../utils/TypesAndInterface/TypesAndInterface";
+import { requireAuthAccess } from "../utils/notificationService";
 
 type Props = {
   route: any;
@@ -41,13 +42,12 @@ const CourseDescriptionScreen: React.FC<Props> = ({ route, navigation }) => {
     (user?.purchasedCourses || []).includes(course.id);
 
   const handlePrimaryPress = () => {
-    if (isPurchased) {
-      navigation.navigate("CoursePlayerScreen", { course });
+    if (!requireAuthAccess(navigation, Boolean(user?.isLoggedIn), `the "${course.title}" course`)) {
       return;
     }
 
-    if (!user?.isLoggedIn) {
-      navigation.navigate("LoginScreen");
+    if (isPurchased) {
+      navigation.navigate("CoursePlayerScreen", { course });
       return;
     }
 
@@ -149,11 +149,14 @@ const CourseDescriptionScreen: React.FC<Props> = ({ route, navigation }) => {
               </View>
             )}
             <TouchableOpacity
-              onPress={() =>
+              onPress={() => {
+                if (!requireAuthAccess(navigation, Boolean(user?.isLoggedIn), "your Career Pathway")) {
+                  return;
+                }
                 navigation.navigate("PathwayScreen", {
                   stageId: course.targetCareerStage || "year-1",
-                })
-              }
+                });
+              }}
             >
               <Text style={styles.viewPathwayLink}>
                 View on 3-Year Career Pathway →
@@ -189,11 +192,13 @@ const CourseDescriptionScreen: React.FC<Props> = ({ route, navigation }) => {
           onPress={handlePrimaryPress}
         >
           <Text style={styles.primaryButtonText}>
-            {isPurchased
+            {!user?.isLoggedIn
+              ? isPaid
+                ? `Sign In to Enroll — $${course.price.toFixed(2)}`
+                : "Sign In to Start Course"
+              : isPurchased
               ? "Start Course"
-              : user?.isLoggedIn
-                ? `Buy & Enroll — $${course.price.toFixed(2)}`
-                : `Sign In to Buy — $${course.price.toFixed(2)}`}
+              : `Buy & Enroll — $${course.price.toFixed(2)}`}
           </Text>
         </TouchableOpacity>
       </View>

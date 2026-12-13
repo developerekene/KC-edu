@@ -1,5 +1,10 @@
 import javascriptCourse from "./javascriptCourse";
 import criticalThinkingCourse from "./criticalThinkingCourse";
+import pythonBackendCourse from "./pythonBackendCourse";
+import uiUxDesignCourse from "./uiUxDesignCourse";
+import dataAnalyticsCourse from "./dataAnalyticsCourse";
+import cloudDevOpsCourse from "./cloudDevOpsCourse";
+import cybersecurityCourse from "./cybersecurityCourse";
 
 const newCourseArray = [
   {
@@ -759,6 +764,11 @@ const newCourseArray = [
   },
   javascriptCourse,
   criticalThinkingCourse,
+  pythonBackendCourse,
+  uiUxDesignCourse,
+  dataAnalyticsCourse,
+  cloudDevOpsCourse,
+  cybersecurityCourse,
 ];
 
 export default newCourseArray;

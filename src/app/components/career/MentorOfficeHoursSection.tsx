@@ -13,6 +13,7 @@ import Toast from "react-native-toast-message";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";
 import { addOfficeHourBooking } from "../../redux/slice/user";
 import { authService } from "../../redux/configration/auth.service";
+import { triggerAppAndPushNotification } from "../../utils/notificationService";
 import {
   MENTOR_DIRECTORY,
   MentorDirectoryItem,
@@ -69,13 +70,15 @@ export const MentorOfficeHoursSection: React.FC = () => {
     };
 
     dispatch(addOfficeHourBooking(booking));
-    authService.syncLearningProgressToFirestore();
     setSelectedMentor(null);
 
-    Toast.show({
+    triggerAppAndPushNotification({
+      title: "Mentor Office Hours Booked!",
+      message: `${booking.mentorName} · ${booking.dateLabel} at ${booking.timeSlot} (${booking.sessionTopic})`,
+      category: "mentor",
       type: "success",
-      text1: "Office Hours Booked!",
-      text2: `${booking.mentorName} · ${booking.dateLabel} at ${booking.timeSlot}`,
+      actionRoute: "CareerHubScreen",
+      actionParams: { initialTab: "community" },
     });
   };
 

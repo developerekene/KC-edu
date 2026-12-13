@@ -1,7 +1,8 @@
 import React from "react";
 import { View, Text, FlatList, TouchableOpacity, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useNavigation } from "@react-navigation/native";
+import { useAppSelector } from "../redux/hooks";
+import { requireAuthAccess } from "../utils/notificationService";
 
 const challenges = [
     {
@@ -288,7 +289,8 @@ const challenges = [
 
 
 const ChallengeCentralPage: React.FC<any> = ({ navigation }) => {
-
+    const user = useAppSelector((state) => state.user);
+    const isLoggedIn = Boolean(user?.isLoggedIn);
 
     const ChallengeCard = ({ item }: { item: any }) => {
         return (
@@ -341,13 +343,18 @@ const ChallengeCentralPage: React.FC<any> = ({ navigation }) => {
                 {/* CTA */}
                 <TouchableOpacity
                     style={styles.takeBtn}
-                    onPress={() =>
+                    onPress={() => {
+                        if (!requireAuthAccess(navigation, isLoggedIn, "Mind Challenges")) {
+                            return;
+                        }
                         navigation.navigate("ChallengeDetailScreen", {
                             challenge: item,
-                        })
-                    }
+                        });
+                    }}
                 >
-                    <Text style={styles.takeBtnText}>Start Challenge →</Text>
+                    <Text style={styles.takeBtnText}>
+                        {isLoggedIn ? "Start Challenge →" : "Sign In to Start →"}
+                    </Text>
                 </TouchableOpacity>
             </View>
         );

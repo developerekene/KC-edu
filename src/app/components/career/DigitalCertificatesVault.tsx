@@ -12,6 +12,7 @@ import Toast from "react-native-toast-message";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";
 import { issueCertificateState } from "../../redux/slice/user";
 import { authService } from "../../redux/configration/auth.service";
+import { triggerAppAndPushNotification } from "../../utils/notificationService";
 import { computePathwayProgress } from "../../utils/Constants/careerPathways";
 import { DigitalCertificateRecord } from "../../utils/TypesAndInterface/TypesAndInterface";
 
@@ -121,12 +122,14 @@ export const DigitalCertificatesVault: React.FC = () => {
 
   const handleClaim = (cert: DigitalCertificateRecord) => {
     dispatch(issueCertificateState(cert));
-    authService.syncLearningProgressToFirestore();
     setSelectedCert(cert);
-    Toast.show({
+    triggerAppAndPushNotification({
+      title: "Digital Certificate Issued",
+      message: `${cert.title} · Verification ID: ${cert.verificationCode}`,
+      category: "course",
       type: "success",
-      text1: "Digital Certificate Issued",
-      text2: `Verification ID: ${cert.verificationCode}`,
+      actionRoute: "CareerHubScreen",
+      actionParams: { initialTab: "credentials" },
     });
   };
 

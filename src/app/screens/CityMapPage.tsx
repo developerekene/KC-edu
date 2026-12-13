@@ -18,13 +18,42 @@ const CityMapPage: React.FC<any> = ({ navigation }) => {
   const pathway = computePathwayProgress(user, allCourses);
   const isMentor = Boolean(user?.isLoggedIn && user?.userType === "mentor");
 
+  if (!user?.isLoggedIn) {
+    return (
+      <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
+        <View style={styles.headerRow}>
+          <TouchableOpacity onPress={() => navigation.goBack()}>
+            <Text style={styles.backArrow}>← Back</Text>
+          </TouchableOpacity>
+          <Text style={styles.header}>Career Map</Text>
+          <View style={{ width: 54 }} />
+        </View>
+        <View style={{ marginTop: 40, backgroundColor: "#FFFFFF", borderRadius: 16, padding: 24, alignItems: "center", borderWidth: 1, borderColor: "#E2E8F0" }}>
+          <Ionicons name="lock-closed-outline" size={28} color="#2563EB" />
+          <Text style={{ fontSize: 17, fontWeight: "800", color: "#0F172A", marginTop: 10 }}>
+            Sign In to View Career Map
+          </Text>
+          <Text style={{ fontSize: 13, color: "#64748B", textAlign: "center", marginTop: 6, marginBottom: 16 }}>
+            Log in to track your personalized career districts and milestones.
+          </Text>
+          <TouchableOpacity
+            style={{ backgroundColor: "#2563EB", paddingHorizontal: 20, paddingVertical: 12, borderRadius: 10 }}
+            onPress={() => navigation.navigate("LoginScreen")}
+          >
+            <Text style={{ color: "#FFFFFF", fontWeight: "700", fontSize: 13 }}>Sign In →</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
       <View style={styles.headerRow}>
         <TouchableOpacity onPress={() => navigation.goBack()}>
           <Text style={styles.backArrow}>← Back</Text>
         </TouchableOpacity>
-        <Text style={styles.header}>Knowledge City Map</Text>
+        <Text style={styles.header}>Career Map</Text>
         <TouchableOpacity onPress={() => navigation.navigate("PathwayScreen")}>
           <Text style={styles.pathwayLink}>Roadmap</Text>
         </TouchableOpacity>

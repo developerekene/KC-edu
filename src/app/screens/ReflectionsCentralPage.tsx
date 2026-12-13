@@ -9,6 +9,8 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { courseQuestions } from "../utils/Constants/data";
+import { useAppSelector } from "../redux/hooks";
+import { requireAuthAccess } from "../utils/notificationService";
 
 // Map course IDs to colors and icons
 const courseConfig: Record<
@@ -35,6 +37,9 @@ const availableTests = Object.entries(courseQuestions).map(
 );
 
 const ReflectionsCentralPage: React.FC<any> = ({ navigation }) => {
+  const user = useAppSelector((state) => state.user);
+  const isLoggedIn = Boolean(user?.isLoggedIn);
+
   return (
     <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
       {/* HEADER */}
@@ -84,11 +89,16 @@ const ReflectionsCentralPage: React.FC<any> = ({ navigation }) => {
 
             <TouchableOpacity
               style={[styles.startBtn, { backgroundColor: item.config.color }]}
-              onPress={() =>
-                navigation.navigate("TestScreen", { testId: item.id })
-              }
+              onPress={() => {
+                if (!requireAuthAccess(navigation, isLoggedIn, "Reflection Tests")) {
+                  return;
+                }
+                navigation.navigate("TestScreen", { testId: item.id });
+              }}
             >
-              <Text style={styles.startBtnText}>Start</Text>
+              <Text style={styles.startBtnText}>
+                {isLoggedIn ? "Start" : "Sign In"}
+              </Text>
               <Ionicons name="arrow-forward" size={14} color="#fff" />
             </TouchableOpacity>
           </View>

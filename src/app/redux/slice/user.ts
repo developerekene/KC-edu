@@ -11,13 +11,77 @@ import {
   KycVerificationRecord,
   MentorPayoutRecord,
   MentorProfile,
+  NotificationItem,
   OfficeHourBooking,
   PassedTestRecord,
+  PushNotificationPreferences,
   QuarterlyCheckIn,
   SandboxSolution,
   UserType,
   WorkExperienceEntry,
 } from "../../utils/TypesAndInterface/TypesAndInterface";
+
+const DEFAULT_PUSH_PREFS: PushNotificationPreferences = {
+  enabled: true,
+  permissionStatus: "default",
+  pathwayReminders: true,
+  mentorAlerts: true,
+  courseUpdates: true,
+  cohortActivity: true,
+};
+
+const createStarterNotifications = (): NotificationItem[] => [
+  {
+    id: "notif-welcome-pathway",
+    title: "Your 3-Year Career Pathway Is Live",
+    message:
+      "Review your structured milestones, log your current work experience, and track your readiness toward Intermediate and Mentor rank.",
+    createdAt: new Date().toISOString(),
+    time: "Just now",
+    type: "info",
+    category: "pathway",
+    actionRoute: "PathwayScreen",
+    isRead: false,
+  },
+  {
+    id: "notif-new-courses",
+    title: "5 New Tech Field Courses Added",
+    message:
+      "Explore Python & Backend, UI/UX Product Design, Data Analytics & SQL, Cloud & DevOps, and Cybersecurity in the course catalog.",
+    createdAt: new Date().toISOString(),
+    time: "Today",
+    type: "success",
+    category: "course",
+    actionRoute: "CoursesCentralPage",
+    isRead: false,
+  },
+  {
+    id: "notif-skill-radar",
+    title: "Take Your Adaptive Skill Radar Diagnostic",
+    message:
+      "Benchmark your skills and automatically test out of foundational milestones you already master.",
+    createdAt: new Date().toISOString(),
+    time: "Today",
+    type: "info",
+    category: "pathway",
+    actionRoute: "CareerHubScreen",
+    actionParams: { initialTab: "growth" },
+    isRead: false,
+  },
+  {
+    id: "notif-mentor-hours",
+    title: "1-on-1 Mentor Office Hours Open",
+    message:
+      "Book a 30-minute portfolio review or promotion strategy session with verified Knowledge City Mentors.",
+    createdAt: new Date().toISOString(),
+    time: "Today",
+    type: "info",
+    category: "mentor",
+    actionRoute: "CareerHubScreen",
+    actionParams: { initialTab: "community" },
+    isRead: true,
+  },
+];
 
 const STORAGE_KEY = "@user_data";
 
@@ -78,6 +142,8 @@ export const initialUserState: UserType = {
   cohortMemberships: {},
   issuedCertificates: [],
   jobGapAnalyses: [],
+  notifications: createStarterNotifications(),
+  pushNotificationPreferences: { ...DEFAULT_PUSH_PREFS },
   completedModules: {},
   completedCourses: [],
   passedTests: [],
@@ -171,6 +237,17 @@ export const userSlice = createSlice({
           action.payload.issuedCertificates ?? state.issuedCertificates ?? [],
         jobGapAnalyses:
           action.payload.jobGapAnalyses ?? state.jobGapAnalyses ?? [],
+        notifications:
+          action.payload.notifications && action.payload.notifications.length > 0
+            ? action.payload.notifications
+            : state.notifications && state.notifications.length > 0
+            ? state.notifications
+            : createStarterNotifications(),
+        pushNotificationPreferences: {
+          ...DEFAULT_PUSH_PREFS,
+          ...(state.pushNotificationPreferences || {}),
+          ...(action.payload.pushNotificationPreferences || {}),
+        },
         completedModules:
           action.payload.completedModules ?? state.completedModules ?? {},
         completedCourses:
@@ -494,6 +571,52 @@ export const userSlice = createSlice({
       saveUserToStorage(state);
     },
 
+    addInAppNotification(state, action: PayloadAction<NotificationItem>) {
+      const list = state.notifications ? [...state.notifications] : [];
+      list.unshift(action.payload);
+      state.notifications = list.slice(0, 50);
+      saveUserToStorage(state);
+    },
+
+    markNotificationRead(state, action: PayloadAction<string>) {
+      state.notifications = (state.notifications || []).map((n) =>
+        n.id === action.payload ? { ...n, isRead: true } : n
+      );
+      saveUserToStorage(state);
+    },
+
+    markAllNotificationsRead(state) {
+      state.notifications = (state.notifications || []).map((n) => ({
+        ...n,
+        isRead: true,
+      }));
+      saveUserToStorage(state);
+    },
+
+    deleteNotification(state, action: PayloadAction<string>) {
+      state.notifications = (state.notifications || []).filter(
+        (n) => n.id !== action.payload
+      );
+      saveUserToStorage(state);
+    },
+
+    clearAllNotifications(state) {
+      state.notifications = [];
+      saveUserToStorage(state);
+    },
+
+    updatePushPreferences(
+      state,
+      action: PayloadAction<Partial<PushNotificationPreferences>>
+    ) {
+      state.pushNotificationPreferences = {
+        ...DEFAULT_PUSH_PREFS,
+        ...(state.pushNotificationPreferences || {}),
+        ...action.payload,
+      };
+      saveUserToStorage(state);
+    },
+
     setKycVerification(state, action: PayloadAction<KycVerificationRecord>) {
       state.kycVerification = action.payload;
       state.kycVerified = action.payload.status === "verified";
@@ -624,6 +747,12 @@ export const {
   addCohortPostState,
   issueCertificateState,
   addJobGapAnalysisState,
+  addInAppNotification,
+  markNotificationRead,
+  markAllNotificationsRead,
+  deleteNotification,
+  clearAllNotifications,
+  updatePushPreferences,
   setKycVerification,
   setExpertiseEvidence,
   upgradeToMentorState,

@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useSelector } from "react-redux";
 import { RootState } from "../redux/store";
 import newCourseArray from "../utils/Constants/newCourseArray";
+import { requireAuthAccess } from "../utils/notificationService";
 
 const CoursesCentralPage: React.FC<any> = ({ navigation }) => {
   const user = useSelector((state: RootState) => state.user);
@@ -23,9 +24,12 @@ const CoursesCentralPage: React.FC<any> = ({ navigation }) => {
     return (
       <TouchableOpacity
         style={[styles.courseCard, { backgroundColor: item.color || "#EEF2FF" }]}
-        onPress={() =>
-          navigation.navigate("CourseDescription", { course: item })
-        }
+        onPress={() => {
+          if (!requireAuthAccess(navigation, Boolean(user?.isLoggedIn), item.title)) {
+            return;
+          }
+          navigation.navigate("CourseDescription", { course: item });
+        }}
       >
         <View style={styles.cardHeader}>
           <Text style={styles.courseTitle}>{item.title}</Text>
@@ -66,7 +70,11 @@ const CoursesCentralPage: React.FC<any> = ({ navigation }) => {
 
         <View style={styles.courseFooter}>
           <Text style={styles.courseAction}>
-            {isOwned ? "Start Learning →" : `Enroll for $${item.price.toFixed(2)} →`}
+            {!user?.isLoggedIn
+              ? "Sign In to Start →"
+              : isOwned
+              ? "Start Learning →"
+              : `Enroll for $${item.price.toFixed(2)} →`}
           </Text>
         </View>
       </TouchableOpacity>

@@ -123,6 +123,121 @@ export const VIDEO_LIBRARY: VideoLibrary = {
       "Unzc731iCUY", // Reflecting & Learning from Outcomes
     ],
   },
+
+  "python-&-backend": {
+    "python-core-foundations": [
+      "kqtD5dpn9C8", // Python Syntax & Execution Model
+      "W8KRzm-HUcc", // Lists, Dictionaries & Sets
+      "NIWwJbo-9_8", // Error Handling & Modular Services
+    ],
+    "restful-api-architecture": [
+      "-MTSQjw5DrM", // HTTP Methods & Resource Naming
+      "0sOvCWFmrtA", // Request Validation & Serialization
+      "iN84S-33p0s", // Async Workflows & Background Jobs
+    ],
+    "databases-&-data-modeling": [
+      "ztHopE5Wnpc", // Relational Schemas & Foreign Keys
+      "HubezeeeUs4", // Indexing & Query Performance
+      "P80JsXtmcS8", // Transactions & Safe Migrations
+    ],
+    "authentication,-security-&-deployment": [
+      "7Q17ubqLfaM", // Authentication & Role-Based Access
+      "cHYq1MRoyI0", // Automated API Testing
+      "1xo-0gCVhTU", // Environment Config & Production Readiness
+    ],
+  },
+
+  "ui/ux-product-design": {
+    "ux-research-&-problem-framing": [
+      "c9Wg6Cb_YlU", // Problem Discovery & User Interviews
+      "Ovj4hFxko7c", // User Flows & Information Architecture
+      "qpH7-KFWZRI", // Wireframing & Rapid Iteration
+    ],
+    "visual-hierarchy-&-ui-craft": [
+      "agbh1wbfJt8", // Typography Scale & Readability
+      "9ElrcTtAxzA", // 8pt Spacing Grid & Layout Balance
+      "eXcKOqviLE0", // Color Systems & Accessibility (WCAG)
+    ],
+    "design-systems-&-component-tokens": [
+      "wc5krC28ynQ", // Semantic Design Tokens
+      "FTFaQWZBqQ8", // Component States & Micro-Interactions
+      "1pW_sk-2y40", // Engineering Handoff & Collaboration
+    ],
+    "usability-testing-&-case-study-positioning": [
+      "0YL0xoSmyZI", // Moderated Usability Testing
+      "nC1fF6R4l9k", // Measuring Product & UX Impact
+      "3K3_bI2n2xU", // Crafting Standout UX Case Studies
+    ],
+  },
+
+  "data-analytics-&-sql": {
+    "sql-querying-essentials": [
+      "HXV3zeQKqGY", // SELECT, WHERE & Filtering Logic
+      "7S_tz1z_5bA", // Aggregations, GROUP BY & HAVING
+      "zsjvFFKOm3c", // Data Cleaning & CASE Expressions
+    ],
+    "joins,-ctes-&-multi-table-analysis": [
+      "9yeOJ0ZMUYw", // INNER, LEFT & Anti-Joins
+      "K1WeoKxLZ5o", // Common Table Expressions (CTEs)
+      "Ww71knvhQ-s", // Window Functions for Rankings & Trends
+    ],
+    "product-metrics,-funnels-&-cohorts": [
+      "r-uOLxNrNk8", // Conversion Funnel Analysis
+      "ua-CiDNNj30", // Cohort Retention & Engagement
+      "zFMgpxG-chM", // A/B Experimentation Basics
+    ],
+    "dashboards-&-executive-data-storytelling": [
+      "N6BghzuFLIg", // Choosing the Right Visual Chart
+      "8EMW7io4rSI", // Writing Crisp Executive Summaries
+      "GPVsHOlRBBI", // Data Quality & Metric Governance
+    ],
+  },
+
+  "cloud-&-devops": {
+    "linux,-cli-&-git-workflows": [
+      "ZtqBQ68cfJc", // Essential Linux Server Commands
+      "RGOj5yH7evk", // Git Branching & Code Review Discipline
+      "iYM2zFP3Zn0", // Networking, DNS & HTTPS Essentials
+    ],
+    "containers-&-docker-packaging": [
+      "Gjnup-PuquQ", // Why Containers Solve 'Works on My Machine'
+      "3c-iBn73dDE", // Multi-Stage Dockerfiles & Security
+      "HG6yIjZapSA", // Local Multi-Service Stacks
+    ],
+    "ci/cd-pipelines-&-automated-releases": [
+      "scEDHsr3APg", // Continuous Integration Quality Gates
+      "Awv2G1_e9iM", // Zero-Downtime Deployment Strategies
+      "l5k1ai_GBDE", // Infrastructure as Code (IaC)
+    ],
+    "cloud-architecture-&-observability": [
+      "M988_fsOSWo", // Autoscaling, Caching & CDN Layers
+      "r8_UbUSEBzA", // The Three Pillars of Observability
+      "k7sM3x-zL3A", // Incident Response & Blameless Postmortems
+    ],
+  },
+
+  cybersecurity: {
+    "security-mindset-&-threat-modeling": [
+      "inWWhr5tnEA", // The CIA Triad & Defense in Depth
+      "3Kq1MIfTWCE", // STRIDE Threat Modeling
+      "bPVaOlJ6ln0", // Supply Chain & Dependency Security
+    ],
+    "owasp-top-10-web-defenses": [
+      "ciNHn38EyRc", // Stopping Injection (SQLi & Command Injection)
+      "EoaDgUgS6QA", // Preventing XSS & CSRF Attacks
+      "2_lswM1S264", // Broken Access Control & SSRF Defense
+    ],
+    "authentication,-sessions-&-cryptography": [
+      "8ZtInClXe1Q", // Password Hashing & Multi-Factor Auth
+      "jhXCTbFnK8o", // Encryption in Transit & at Rest
+      "996OiexHze0", // OAuth 2.0 & Session Hygiene
+    ],
+    "cloud-security,-privacy-&-incident-readiness": [
+      "U_P23SqJaDc", // Database Rules & Cloud IAM Least Privilege
+      "hXSFdwOOfnE", // Security Logging & Anomaly Detection
+      "1-2m4wP0r_w", // Security Incident Response Lifecycle
+    ],
+  },
 };
 
 // Helper to get a video ID safely

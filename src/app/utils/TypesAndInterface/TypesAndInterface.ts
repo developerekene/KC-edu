@@ -244,6 +244,8 @@ export type UserType = {
     cohortMemberships?: Record<string, CohortMembership>;
     issuedCertificates?: DigitalCertificateRecord[];
     jobGapAnalyses?: JobGapAnalysisRecord[];
+    notifications?: NotificationItem[];
+    pushNotificationPreferences?: PushNotificationPreferences;
 
     // Learning & Mentor Progression
     completedModules?: Record<string, string[]>;
@@ -272,13 +274,26 @@ export type UserType = {
     workLocation?: string;
 };
 
+export interface PushNotificationPreferences {
+    enabled: boolean;
+    permissionStatus: "default" | "granted" | "denied" | "unsupported";
+    pathwayReminders: boolean;
+    mentorAlerts: boolean;
+    courseUpdates: boolean;
+    cohortActivity: boolean;
+}
+
 export interface NotificationItem {
     id: string;
     title?: string;
     message: string;
     date?: string;
     time?: string;
+    createdAt?: string;
     type?: "success" | "error" | "info";
+    category?: "pathway" | "course" | "mentor" | "cohort" | "system";
+    actionRoute?: string;
+    actionParams?: Record<string, any>;
     isRead: boolean;
 }
 

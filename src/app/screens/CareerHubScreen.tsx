@@ -89,6 +89,40 @@ const CareerHubScreen: React.FC<any> = ({ navigation, route }) => {
     navigation.navigate("CourseDescription", { course });
   };
 
+  if (!user?.isLoggedIn) {
+    return (
+      <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
+        <View style={styles.header}>
+          <TouchableOpacity
+            style={styles.backBtn}
+            onPress={() => navigation.goBack()}
+          >
+            <Ionicons name="arrow-back" size={20} color="#0F172A" />
+          </TouchableOpacity>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.headerEyebrow}>KNOWLEDGE CITY ECOSYSTEM</Text>
+            <Text style={styles.headerTitle}>Career Growth Hub</Text>
+          </View>
+        </View>
+        <View style={{ margin: 20, backgroundColor: "#FFFFFF", borderRadius: 18, padding: 24, alignItems: "center", borderWidth: 1, borderColor: "#E2E8F0" }}>
+          <Ionicons name="lock-closed-outline" size={30} color="#2563EB" />
+          <Text style={{ fontSize: 17, fontWeight: "800", color: "#0F172A", marginTop: 10 }}>
+            Sign In to Access Career Growth Hub
+          </Text>
+          <Text style={{ fontSize: 13, color: "#64748B", textAlign: "center", marginTop: 6, marginBottom: 16, lineHeight: 19 }}>
+            Log in to use the Skill Radar Diagnostic, Coding Sandbox, Capstones, Mentor Office Hours, and Digital Certificates.
+          </Text>
+          <TouchableOpacity
+            style={{ backgroundColor: "#2563EB", paddingHorizontal: 20, paddingVertical: 12, borderRadius: 11 }}
+            onPress={() => navigation.navigate("LoginScreen")}
+          >
+            <Text style={{ color: "#FFFFFF", fontWeight: "700", fontSize: 13.5 }}>Sign In / Sign Up →</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
       {/* Header */}
