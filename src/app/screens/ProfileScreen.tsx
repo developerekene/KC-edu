@@ -34,6 +34,7 @@ import {
   CareerTrackId,
   WorkExperienceEntry,
 } from "../utils/TypesAndInterface/TypesAndInterface";
+import { PublicPortfolioCard } from "../components/career";
 
 const ProfileScreen: React.FC<any> = ({ navigation }) => {
   const dispatch = useDispatch();
@@ -437,6 +438,18 @@ const ProfileScreen: React.FC<any> = ({ navigation }) => {
                   <Ionicons name="map-outline" size={18} color="#1D4ED8" />
                 </TouchableOpacity>
               </View>
+            </View>
+
+            {/* VERIFIED PUBLIC PORTFOLIO & CERTIFICATES */}
+            <View style={{ paddingHorizontal: 16 }}>
+              <PublicPortfolioCard
+                compact
+                onOpenCertificates={() =>
+                  navigation.navigate("CareerHubScreen", {
+                    initialTab: "credentials",
+                  })
+                }
+              />
             </View>
 
             {/* WORK EXPERIENCE TIMELINE */}

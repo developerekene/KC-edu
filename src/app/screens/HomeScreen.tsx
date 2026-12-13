@@ -432,6 +432,19 @@ const HomeScreen: React.FC<any> = ({ navigation, route }) => {
           <TouchableOpacity
             onPress={() => {
               closeMenu();
+              navigation.navigate("CareerHubScreen");
+            }}
+            style={styles.menuItem}
+          >
+            <Ionicons name="rocket-outline" size={20} color="#2563EB" />
+            <Text style={[styles.menuText, { color: "#1D4ED8", fontWeight: "700" }]}>
+              Career Growth Hub
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={() => {
+              closeMenu();
               navigation.navigate("CityMapPage");
             }}
             style={styles.menuItem}
@@ -629,6 +642,12 @@ const HomeScreen: React.FC<any> = ({ navigation, route }) => {
               <Text style={styles.primaryBtnText}>
                 Open {pathwaySummary.profile.targetYears}-Year Pathway →
               </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.pathwayMapBtn}
+              onPress={() => navigation.navigate("CareerHubScreen")}
+            >
+              <Ionicons name="rocket-outline" size={18} color="#1D4ED8" />
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.pathwayMapBtn}

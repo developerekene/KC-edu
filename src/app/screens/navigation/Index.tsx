@@ -26,6 +26,7 @@ import TestScreen from "../Testscreen";
 import CreateCoursePage from "../CreateCoursePage";
 import BecomeMentorScreen from "../BecomeMentorScreen";
 import PathwayScreen from "../PathwayScreen";
+import CareerHubScreen from "../CareerHubScreen";
 import { authService } from "../../redux/configration/auth.service";
 
 const Stack = createNativeStackNavigator();
@@ -100,6 +101,7 @@ const Index: React.FC = () => {
           component={BecomeMentorScreen}
         />
         <Stack.Screen name="PathwayScreen" component={PathwayScreen} />
+        <Stack.Screen name="CareerHubScreen" component={CareerHubScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

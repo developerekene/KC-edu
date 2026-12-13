@@ -1,11 +1,20 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
+  CapstoneSubmission,
   CareerProfile,
+  CohortPost,
+  DiagnosticResult,
+  DigitalCertificateRecord,
   ExpertiseEvidenceRecord,
+  JobGapAnalysisRecord,
   KycVerificationRecord,
+  MentorPayoutRecord,
   MentorProfile,
+  OfficeHourBooking,
   PassedTestRecord,
+  QuarterlyCheckIn,
+  SandboxSolution,
   UserType,
   WorkExperienceEntry,
 } from "../../utils/TypesAndInterface/TypesAndInterface";
@@ -58,6 +67,17 @@ export const initialUserState: UserType = {
 
   careerProfile: null,
   workExperience: [],
+  publicPortfolioEnabled: true,
+  publicPortfolioSlug: "",
+  officeHourBookings: [],
+  quarterlyCheckIns: [],
+  diagnosticResult: null,
+  capstoneSubmissions: [],
+  sandboxSolutions: {},
+  mentorPayouts: [],
+  cohortMemberships: {},
+  issuedCertificates: [],
+  jobGapAnalyses: [],
   completedModules: {},
   completedCourses: [],
   passedTests: [],
@@ -125,6 +145,32 @@ export const userSlice = createSlice({
             : state.careerProfile ?? null,
         workExperience:
           action.payload.workExperience ?? state.workExperience ?? [],
+        publicPortfolioEnabled:
+          action.payload.publicPortfolioEnabled ??
+          state.publicPortfolioEnabled ??
+          true,
+        publicPortfolioSlug:
+          action.payload.publicPortfolioSlug ?? state.publicPortfolioSlug ?? "",
+        officeHourBookings:
+          action.payload.officeHourBookings ?? state.officeHourBookings ?? [],
+        quarterlyCheckIns:
+          action.payload.quarterlyCheckIns ?? state.quarterlyCheckIns ?? [],
+        diagnosticResult:
+          action.payload.diagnosticResult !== undefined
+            ? action.payload.diagnosticResult
+            : state.diagnosticResult ?? null,
+        capstoneSubmissions:
+          action.payload.capstoneSubmissions ?? state.capstoneSubmissions ?? [],
+        sandboxSolutions:
+          action.payload.sandboxSolutions ?? state.sandboxSolutions ?? {},
+        mentorPayouts:
+          action.payload.mentorPayouts ?? state.mentorPayouts ?? [],
+        cohortMemberships:
+          action.payload.cohortMemberships ?? state.cohortMemberships ?? {},
+        issuedCertificates:
+          action.payload.issuedCertificates ?? state.issuedCertificates ?? [],
+        jobGapAnalyses:
+          action.payload.jobGapAnalyses ?? state.jobGapAnalyses ?? [],
         completedModules:
           action.payload.completedModules ?? state.completedModules ?? {},
         completedCourses:
@@ -297,6 +343,157 @@ export const userSlice = createSlice({
       saveUserToStorage(state);
     },
 
+    updatePortfolioSettings(
+      state,
+      action: PayloadAction<{ enabled: boolean; slug: string }>
+    ) {
+      state.publicPortfolioEnabled = action.payload.enabled;
+      state.publicPortfolioSlug = action.payload.slug;
+      saveUserToStorage(state);
+    },
+
+    addOfficeHourBooking(state, action: PayloadAction<OfficeHourBooking>) {
+      const list = state.officeHourBookings ? [...state.officeHourBookings] : [];
+      list.unshift(action.payload);
+      state.officeHourBookings = list;
+      saveUserToStorage(state);
+    },
+
+    addQuarterlyCheckIn(state, action: PayloadAction<QuarterlyCheckIn>) {
+      const list = state.quarterlyCheckIns ? [...state.quarterlyCheckIns] : [];
+      list.unshift(action.payload);
+      state.quarterlyCheckIns = list;
+      saveUserToStorage(state);
+    },
+
+    saveDiagnosticResultState(state, action: PayloadAction<DiagnosticResult>) {
+      state.diagnosticResult = action.payload;
+      if (action.payload.testedOutMilestones.length > 0) {
+        const currentProfile: CareerProfile = state.careerProfile || {
+          trackId: action.payload.trackId,
+          currentRoleTitle: "Intern Frontend Engineer",
+          currentLevel: "Intern",
+          targetRoleTitle: "Intermediate Frontend Engineer",
+          targetLevel: "Intermediate",
+          targetYears: 3,
+          completedPathwayMilestones: [],
+        };
+        const merged = Array.from(
+          new Set([
+            ...(currentProfile.completedPathwayMilestones || []),
+            ...action.payload.testedOutMilestones,
+          ])
+        );
+        state.careerProfile = {
+          ...currentProfile,
+          completedPathwayMilestones: merged,
+          updatedAt: new Date().toISOString(),
+        };
+      }
+      saveUserToStorage(state);
+    },
+
+    upsertCapstoneSubmission(state, action: PayloadAction<CapstoneSubmission>) {
+      const list = state.capstoneSubmissions
+        ? [...state.capstoneSubmissions]
+        : [];
+      const idx = list.findIndex((c) => c.id === action.payload.id);
+      if (idx >= 0) {
+        list[idx] = action.payload;
+      } else {
+        list.unshift(action.payload);
+      }
+      state.capstoneSubmissions = list;
+      saveUserToStorage(state);
+    },
+
+    saveSandboxSolutionState(state, action: PayloadAction<SandboxSolution>) {
+      const map = { ...(state.sandboxSolutions || {}) };
+      map[action.payload.labId] = action.payload;
+      state.sandboxSolutions = map;
+      saveUserToStorage(state);
+    },
+
+    addMentorPayoutRecord(state, action: PayloadAction<MentorPayoutRecord>) {
+      const list = state.mentorPayouts ? [...state.mentorPayouts] : [];
+      list.unshift(action.payload);
+      state.mentorPayouts = list;
+      saveUserToStorage(state);
+    },
+
+    joinStudyCohortState(state, action: PayloadAction<string>) {
+      const map = { ...(state.cohortMemberships || {}) };
+      if (!map[action.payload]) {
+        map[action.payload] = {
+          cohortId: action.payload,
+          joinedAt: new Date().toISOString(),
+          completedSprintIds: [],
+          posts: [],
+        };
+      }
+      state.cohortMemberships = map;
+      saveUserToStorage(state);
+    },
+
+    toggleCohortSprintState(
+      state,
+      action: PayloadAction<{ cohortId: string; sprintId: string }>
+    ) {
+      const { cohortId, sprintId } = action.payload;
+      const map = { ...(state.cohortMemberships || {}) };
+      const membership = map[cohortId] || {
+        cohortId,
+        joinedAt: new Date().toISOString(),
+        completedSprintIds: [],
+        posts: [],
+      };
+      const done = membership.completedSprintIds.includes(sprintId)
+        ? membership.completedSprintIds.filter((s) => s !== sprintId)
+        : [...membership.completedSprintIds, sprintId];
+      map[cohortId] = { ...membership, completedSprintIds: done };
+      state.cohortMemberships = map;
+      saveUserToStorage(state);
+    },
+
+    addCohortPostState(
+      state,
+      action: PayloadAction<{ cohortId: string; post: CohortPost }>
+    ) {
+      const { cohortId, post } = action.payload;
+      const map = { ...(state.cohortMemberships || {}) };
+      const membership = map[cohortId] || {
+        cohortId,
+        joinedAt: new Date().toISOString(),
+        completedSprintIds: [],
+        posts: [],
+      };
+      map[cohortId] = {
+        ...membership,
+        posts: [post, ...membership.posts],
+      };
+      state.cohortMemberships = map;
+      saveUserToStorage(state);
+    },
+
+    issueCertificateState(
+      state,
+      action: PayloadAction<DigitalCertificateRecord>
+    ) {
+      const list = state.issuedCertificates ? [...state.issuedCertificates] : [];
+      if (!list.some((c) => c.id === action.payload.id)) {
+        list.unshift(action.payload);
+      }
+      state.issuedCertificates = list;
+      saveUserToStorage(state);
+    },
+
+    addJobGapAnalysisState(state, action: PayloadAction<JobGapAnalysisRecord>) {
+      const list = state.jobGapAnalyses ? [...state.jobGapAnalyses] : [];
+      list.unshift(action.payload);
+      state.jobGapAnalyses = list.slice(0, 10);
+      saveUserToStorage(state);
+    },
+
     setKycVerification(state, action: PayloadAction<KycVerificationRecord>) {
       state.kycVerification = action.payload;
       state.kycVerified = action.payload.status === "verified";
@@ -415,6 +612,18 @@ export const {
   togglePathwayMilestone,
   upsertWorkExperience,
   removeWorkExperience,
+  updatePortfolioSettings,
+  addOfficeHourBooking,
+  addQuarterlyCheckIn,
+  saveDiagnosticResultState,
+  upsertCapstoneSubmission,
+  saveSandboxSolutionState,
+  addMentorPayoutRecord,
+  joinStudyCohortState,
+  toggleCohortSprintState,
+  addCohortPostState,
+  issueCertificateState,
+  addJobGapAnalysisState,
   setKycVerification,
   setExpertiseEvidence,
   upgradeToMentorState,

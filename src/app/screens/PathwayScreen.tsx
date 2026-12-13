@@ -232,6 +232,44 @@ const PathwayScreen: React.FC<any> = ({ navigation, route }) => {
           </View>
         </View>
 
+        {/* CAREER GROWTH TOOLKIT SHORTCUTS */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ marginBottom: 14 }}
+          contentContainerStyle={{ gap: 8 }}
+        >
+          {[
+            { label: "Skill Radar Test", icon: "analytics-outline", tab: "growth" },
+            { label: "Coding Sandbox", icon: "terminal-outline", tab: "labs" },
+            { label: "Capstones", icon: "layers-outline", tab: "labs" },
+            { label: "Mentor Hours", icon: "videocam-outline", tab: "community" },
+            { label: "Certificates", icon: "ribbon-outline", tab: "credentials" },
+            { label: "Job Matcher", icon: "briefcase-outline", tab: "growth" },
+          ].map((tool) => (
+            <TouchableOpacity
+              key={tool.label}
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 6,
+                backgroundColor: "#0F172A",
+                paddingHorizontal: 12,
+                paddingVertical: 8,
+                borderRadius: 10,
+              }}
+              onPress={() =>
+                navigation.navigate("CareerHubScreen", { initialTab: tool.tab })
+              }
+            >
+              <Ionicons name={tool.icon as any} size={14} color="#38BDF8" />
+              <Text style={{ color: "#FFFFFF", fontSize: 12, fontWeight: "700" }}>
+                {tool.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+
         {/* TRACK QUICK SWITCHER */}
         <ScrollView
           horizontal

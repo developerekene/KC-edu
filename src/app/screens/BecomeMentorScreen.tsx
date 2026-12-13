@@ -24,6 +24,7 @@ import {
   SelectedVideoResult,
 } from "../utils/mentorMediaHelper";
 import { MentorVideoPitchBox } from "../utils/MentorVideoPitchBox";
+import { MentorAnalyticsWallet } from "../components/career";
 
 const ID_TYPES: Array<"Passport" | "National ID" | "Driver's License"> = [
   "Passport",
@@ -482,6 +483,10 @@ const BecomeMentorScreen: React.FC<any> = ({ navigation }) => {
                 </Text>
               </TouchableOpacity>
             </View>
+
+            <MentorAnalyticsWallet
+              onOpenCreateCourse={() => navigation.navigate("CreateCoursePage")}
+            />
 
             {user.mentorProfile && (
               <View style={styles.card}>

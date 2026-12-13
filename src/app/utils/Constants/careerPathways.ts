@@ -869,18 +869,35 @@ export function computePathwayProgress(
         let statusLabel = "Pending";
 
         if (m.kind === "course" && m.linkedCourseId) {
-          completed = completedCourses.includes(m.linkedCourseId);
-          statusLabel = completed ? "Course Completed" : "In Catalog";
+          const testedOut = manualCompleted.includes(m.id);
+          completed = completedCourses.includes(m.linkedCourseId) || testedOut;
+          statusLabel = completedCourses.includes(m.linkedCourseId)
+            ? "Course Completed"
+            : testedOut
+            ? "Tested Out (Diagnostic)"
+            : "In Catalog";
         } else if (m.kind === "test" && m.linkedTestId) {
           const match = passedTests.find((t) => t.testId === m.linkedTestId);
-          completed = Boolean(match);
-          statusLabel = match ? `Passed (${match.percentage}%)` : "Need ≥ 70%";
+          const testedOut = manualCompleted.includes(m.id);
+          completed = Boolean(match) || testedOut;
+          statusLabel = match
+            ? `Passed (${match.percentage}%)`
+            : testedOut
+            ? "Tested Out (Diagnostic)"
+            : "Need ≥ 70%";
         } else if (m.kind === "challenge") {
-          completed = m.linkedChallengeId
-            ? completedChallenges.includes(m.linkedChallengeId) ||
-              completedChallenges.length > 0
-            : completedChallenges.length > 0;
-          statusLabel = completed ? "Challenge Solved" : "Ready to Solve";
+          const testedOut = manualCompleted.includes(m.id);
+          completed =
+            testedOut ||
+            (m.linkedChallengeId
+              ? completedChallenges.includes(m.linkedChallengeId) ||
+                completedChallenges.length > 0
+              : completedChallenges.length > 0);
+          statusLabel = completed
+            ? testedOut
+              ? "Tested Out (Diagnostic)"
+              : "Challenge Solved"
+            : "Ready to Solve";
         } else if (m.kind === "work-log") {
           const minNeeded = m.minWorkEntries || 1;
           completed = workEntries.length >= minNeeded;

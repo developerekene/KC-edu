@@ -80,6 +80,110 @@ export type CareerProfile = {
     updatedAt?: string;
 };
 
+export type OfficeHourBooking = {
+    id: string;
+    mentorId: string;
+    mentorName: string;
+    mentorTitle: string;
+    sessionTopic: string;
+    dateLabel: string;
+    timeSlot: string;
+    priceUsd: number;
+    notes: string;
+    status: "confirmed" | "completed";
+    bookedAt: string;
+};
+
+export type QuarterlyCheckIn = {
+    id: string;
+    quarterLabel: string;
+    createdAt: string;
+    wins: string[];
+    rubricScores: Record<string, number>;
+    averageScore: number;
+    topGaps: string[];
+    next90DayFocus: string;
+};
+
+export type DiagnosticResult = {
+    trackId: CareerTrackId;
+    completedAt: string;
+    overallScore: number;
+    skillScores: Record<string, number>;
+    recommendedStartStage: CareerStageId;
+    testedOutMilestones: string[];
+};
+
+export type CapstoneSubmission = {
+    id: string;
+    stageId: CareerStageId;
+    trackId: CareerTrackId;
+    title: string;
+    repoOrLiveUrl: string;
+    summary: string;
+    submittedAt: string;
+    status: "graded" | "submitted";
+    score: number;
+    rubricBreakdown: { criterion: string; score: number; max: number; note: string }[];
+    mentorFeedback: string;
+};
+
+export type SandboxSolution = {
+    labId: string;
+    code: string;
+    passedCount: number;
+    totalCount: number;
+    completed: boolean;
+    updatedAt: string;
+};
+
+export type MentorPayoutRecord = {
+    id: string;
+    amount: number;
+    method: string;
+    destination: string;
+    requestedAt: string;
+    status: "processing" | "paid";
+};
+
+export type CohortPost = {
+    id: string;
+    author: string;
+    role: string;
+    message: string;
+    createdAt: string;
+};
+
+export type CohortMembership = {
+    cohortId: string;
+    joinedAt: string;
+    completedSprintIds: string[];
+    posts: CohortPost[];
+};
+
+export type DigitalCertificateRecord = {
+    id: string;
+    verificationCode: string;
+    title: string;
+    category: "Course" | "Assessment" | "Coding Lab" | "Capstone" | "District";
+    trackName: string;
+    recipientName: string;
+    issuedAt: string;
+    scoreLabel?: string;
+};
+
+export type JobGapAnalysisRecord = {
+    id: string;
+    targetTitle: string;
+    companyName?: string;
+    matchPct: number;
+    matchedSkills: string[];
+    missingSkills: string[];
+    recommendedCourseIds: string[];
+    positioningTips: string[];
+    analyzedAt: string;
+};
+
 export type UserType = {
     firstName: string;
     lastName: string;
@@ -127,6 +231,19 @@ export type UserType = {
     // Career Positioning & Work Experience
     careerProfile?: CareerProfile | null;
     workExperience?: WorkExperienceEntry[];
+
+    // Extended Career Growth & Mentor Ecosystem Suite
+    publicPortfolioEnabled?: boolean;
+    publicPortfolioSlug?: string;
+    officeHourBookings?: OfficeHourBooking[];
+    quarterlyCheckIns?: QuarterlyCheckIn[];
+    diagnosticResult?: DiagnosticResult | null;
+    capstoneSubmissions?: CapstoneSubmission[];
+    sandboxSolutions?: Record<string, SandboxSolution>;
+    mentorPayouts?: MentorPayoutRecord[];
+    cohortMemberships?: Record<string, CohortMembership>;
+    issuedCertificates?: DigitalCertificateRecord[];
+    jobGapAnalyses?: JobGapAnalysisRecord[];
 
     // Learning & Mentor Progression
     completedModules?: Record<string, string[]>;
