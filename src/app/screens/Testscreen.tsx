@@ -16,6 +16,7 @@ import { courseQuestions } from "../utils/Constants/data";
 import { RootState } from "../redux/store";
 import { recordPassedTest } from "../redux/slice/user";
 import { authService } from "../redux/configration/auth.service";
+import BackButton from "../components/common/BackButton";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const SECONDS_PER_QUESTION = 30;
@@ -93,66 +94,62 @@ const IntroScreen: React.FC<{
 
   return (
     <View style={styles.introContainer}>
-      <TouchableOpacity onPress={onBack} style={styles.backBtn}>
-        <Text style={styles.backText}>← Back</Text>
-      </TouchableOpacity>
-
-      <View style={[styles.introBadge, { backgroundColor: cfg.bg }]}>
-        <Text style={[styles.introBadgeText, { color: cfg.color }]}>
-          {cfg.label}
-        </Text>
+      <View style={styles.introTopBar}>
+        <BackButton onPress={onBack} />
+        <Text style={styles.introTopTitle}>{cfg.label} Exam</Text>
+        <View style={{ width: 40 }} />
       </View>
 
-      <Text style={styles.introTitle}>Knowledge Test</Text>
-      <Text style={styles.introSubtitle}>
-        Test your understanding of {cfg.label} with {totalQuestions} questions.
-      </Text>
+      <View style={styles.introHeroCard}>
+        <Text style={styles.introHeroEyebrow}>Timed Reflection Assessment</Text>
+        <Text style={styles.introHeroTitle}>{cfg.label} Knowledge Test</Text>
+        <Text style={styles.introHeroSubtitle}>
+          Verify your understanding of {cfg.label} with {totalQuestions} timed questions. Score 70% or higher to earn Mentor credit.
+        </Text>
+      </View>
 
       <View style={styles.introStatsRow}>
         <View style={styles.introStat}>
-          <Ionicons name="help-circle-outline" size={22} color={cfg.color} />
+          <Ionicons name="help-circle-outline" size={21} color="#2563EB" />
           <Text style={styles.introStatValue}>{totalQuestions}</Text>
           <Text style={styles.introStatLabel}>Questions</Text>
         </View>
-        <View style={[styles.introStatDivider, { backgroundColor: cfg.bg }]} />
+        <View style={styles.introStatDivider} />
         <View style={styles.introStat}>
-          <Ionicons name="time-outline" size={22} color={cfg.color} />
+          <Ionicons name="time-outline" size={21} color="#2563EB" />
           <Text style={styles.introStatValue}>{SECONDS_PER_QUESTION}s</Text>
           <Text style={styles.introStatLabel}>Per Question</Text>
         </View>
-        <View style={[styles.introStatDivider, { backgroundColor: cfg.bg }]} />
+        <View style={styles.introStatDivider} />
         <View style={styles.introStat}>
-          <Ionicons name="trophy-outline" size={22} color={cfg.color} />
-          <Text style={styles.introStatValue}>10pts</Text>
-          <Text style={styles.introStatLabel}>Per Correct</Text>
+          <Ionicons name="trophy-outline" size={21} color="#2563EB" />
+          <Text style={styles.introStatValue}>70%+</Text>
+          <Text style={styles.introStatLabel}>Pass Mark</Text>
         </View>
       </View>
 
-      <View style={[styles.introRuleCard, { backgroundColor: cfg.bg }]}>
-        <Text style={[styles.introRuleTitle, { color: cfg.color }]}>
-          How it works
-        </Text>
+      <View style={styles.introRuleCard}>
+        <Text style={styles.introRuleTitle}>How it works</Text>
         {[
           "Each question has one correct answer",
           `You have ${SECONDS_PER_QUESTION} seconds per question`,
           "Unanswered questions count as wrong",
-          "Review your answers at the end",
+          "Review your full answer breakdown at the end",
         ].map((rule, i) => (
           <View key={i} style={styles.introRuleRow}>
-            <View
-              style={[styles.introRuleDot, { backgroundColor: cfg.color }]}
-            />
+            <Ionicons name="checkmark-circle" size={16} color="#2563EB" />
             <Text style={styles.introRuleText}>{rule}</Text>
           </View>
         ))}
       </View>
 
       <TouchableOpacity
-        style={[styles.startTestBtn, { backgroundColor: cfg.color }]}
+        activeOpacity={0.88}
+        style={styles.startTestBtn}
         onPress={onStart}
       >
         <Text style={styles.startTestBtnText}>Start Test</Text>
-        <Ionicons name="arrow-forward" size={18} color="#fff" />
+        <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
       </TouchableOpacity>
     </View>
   );
@@ -509,12 +506,11 @@ const TestScreen: React.FC<any> = ({ navigation, route }) => {
   if (questions.length === 0) {
     return (
       <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
-        <TouchableOpacity
-          style={styles.backBtn}
-          onPress={() => navigation.goBack()}
-        >
-          <Text style={styles.backText}>← Back</Text>
-        </TouchableOpacity>
+        <View style={styles.introTopBar}>
+          <BackButton onPress={() => navigation.goBack()} />
+          <Text style={styles.introTopTitle}>Reflection Exam</Text>
+          <View style={{ width: 40 }} />
+        </View>
         <View style={styles.emptyState}>
           <Ionicons name="alert-circle-outline" size={48} color="#94A3B8" />
           <Text style={styles.emptyText}>
@@ -564,14 +560,12 @@ const TestScreen: React.FC<any> = ({ navigation, route }) => {
         <>
           {/* Top bar */}
           <View style={styles.topBar}>
-            <TouchableOpacity
+            <BackButton
               onPress={() => {
                 stopTimer();
                 navigation.goBack();
               }}
-            >
-              <Text style={styles.backText}>✕</Text>
-            </TouchableOpacity>
+            />
 
             {/* Progress dots */}
             <View style={styles.progressDots}>
@@ -678,8 +672,42 @@ const styles = StyleSheet.create({
   // ── Intro
   introContainer: {
     flex: 1,
-    paddingHorizontal: 20,
-    paddingTop: 8,
+    paddingHorizontal: 16,
+  },
+  introTopBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+  },
+  introTopTitle: {
+    fontSize: 17,
+    fontWeight: "900",
+    color: "#0F172A",
+  },
+  introHeroCard: {
+    backgroundColor: "#0F172A",
+    borderRadius: 22,
+    padding: 20,
+    marginBottom: 14,
+  },
+  introHeroEyebrow: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#93C5FD",
+  },
+  introHeroTitle: {
+    fontSize: 23,
+    fontWeight: "900",
+    color: "#FFFFFF",
+    marginTop: 4,
+  },
+  introHeroSubtitle: {
+    fontSize: 13.5,
+    color: "#CBD5E1",
+    lineHeight: 20,
+    marginTop: 6,
   },
   backBtn: {
     marginBottom: 20,
@@ -717,15 +745,12 @@ const styles = StyleSheet.create({
   introStatsRow: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#fff",
-    borderRadius: 16,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 18,
     padding: 16,
-    marginBottom: 20,
-    shadowColor: "#000",
-    shadowOpacity: 0.04,
-    shadowOffset: { width: 0, height: 2 },
-    shadowRadius: 8,
-    elevation: 2,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
   },
   introStat: {
     flex: 1,
@@ -739,25 +764,29 @@ const styles = StyleSheet.create({
   },
   introStatLabel: {
     fontSize: 11,
-    color: "#94A3B8",
+    color: "#64748B",
     fontWeight: "600",
   },
   introStatDivider: {
     width: 1,
-    height: 40,
+    height: 36,
     marginHorizontal: 8,
     backgroundColor: "#E2E8F0",
   },
   introRuleCard: {
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 24,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 18,
+    padding: 18,
+    marginBottom: 20,
     gap: 10,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
   },
   introRuleTitle: {
-    fontSize: 14,
-    fontWeight: "800",
-    marginBottom: 4,
+    fontSize: 15,
+    fontWeight: "900",
+    color: "#0F172A",
+    marginBottom: 2,
   },
   introRuleRow: {
     flexDirection: "row",
@@ -770,22 +799,24 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   introRuleText: {
-    fontSize: 13,
+    fontSize: 13.5,
     color: "#475569",
-    fontWeight: "500",
+    fontWeight: "600",
+    flex: 1,
   },
   startTestBtn: {
+    backgroundColor: "#2563EB",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    padding: 17,
-    borderRadius: 16,
+    paddingVertical: 15,
+    borderRadius: 14,
   },
   startTestBtnText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "900",
+    color: "#FFFFFF",
+    fontSize: 15.5,
+    fontWeight: "800",
   },
 
   // ── Test UI

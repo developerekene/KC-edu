@@ -25,6 +25,7 @@ import {
   CareerTrackId,
 } from "../utils/TypesAndInterface/TypesAndInterface";
 import { authService } from "../redux/configration/auth.service";
+import BackButton from "../components/common/BackButton";
 
 const PathwayScreen: React.FC<any> = ({ navigation, route }) => {
   const user = useSelector((state: RootState) => state.user);
@@ -159,25 +160,25 @@ const PathwayScreen: React.FC<any> = ({ navigation, route }) => {
     return (
       <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Text style={styles.back}>← Back</Text>
-          </TouchableOpacity>
+          <BackButton onPress={() => navigation.goBack()} />
           <Text style={styles.headerTitle}>My Career Pathway</Text>
-          <View style={{ width: 22 }} />
+          <View style={{ width: 40 }} />
         </View>
-        <View style={{ margin: 20, backgroundColor: "#FFFFFF", borderRadius: 18, padding: 24, alignItems: "center", borderWidth: 1, borderColor: "#E2E8F0" }}>
-          <Ionicons name="lock-closed-outline" size={30} color="#2563EB" />
-          <Text style={{ fontSize: 17, fontWeight: "800", color: "#0F172A", marginTop: 10 }}>
+        <View style={styles.gateCard}>
+          <View style={styles.gateIconWrap}>
+            <Ionicons name="lock-closed-outline" size={28} color="#2563EB" />
+          </View>
+          <Text style={styles.gateTitle}>
             Sign In to Track Your Career Pathway
           </Text>
-          <Text style={{ fontSize: 13, color: "#64748B", textAlign: "center", marginTop: 6, marginBottom: 16, lineHeight: 19 }}>
+          <Text style={styles.gateSub}>
             Sign in to customize your 3-year roadmap, check off milestones, and unlock Mentor readiness.
           </Text>
           <TouchableOpacity
-            style={{ backgroundColor: "#2563EB", paddingHorizontal: 20, paddingVertical: 12, borderRadius: 11 }}
+            style={styles.gateBtn}
             onPress={() => navigation.navigate("LoginScreen")}
           >
-            <Text style={{ color: "#FFFFFF", fontWeight: "700", fontSize: 13.5 }}>Sign In / Sign Up →</Text>
+            <Text style={styles.gateBtnText}>Sign In / Sign Up →</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -188,12 +189,13 @@ const PathwayScreen: React.FC<any> = ({ navigation, route }) => {
     <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
       {/* HEADER */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Text style={styles.back}>← Back</Text>
-        </TouchableOpacity>
+        <BackButton onPress={() => navigation.goBack()} />
         <Text style={styles.headerTitle}>My Career Pathway</Text>
-        <TouchableOpacity onPress={() => navigation.navigate("CityMapPage")}>
-          <Ionicons name="map-outline" size={22} color="#2563EB" />
+        <TouchableOpacity
+          style={styles.headerIconBtn}
+          onPress={() => navigation.navigate("CityMapPage")}
+        >
+          <Ionicons name="map-outline" size={20} color="#2563EB" />
         </TouchableOpacity>
       </View>
 
@@ -203,28 +205,20 @@ const PathwayScreen: React.FC<any> = ({ navigation, route }) => {
         showsVerticalScrollIndicator={false}
       >
         {/* CAREER POSITIONING HERO */}
-        <View style={[styles.heroCard, { backgroundColor: pathway.track.softBg }]}>
+        <View style={styles.heroCard}>
           <View style={styles.heroTopRow}>
-            <View
-              style={[
-                styles.rankPill,
-                { backgroundColor: pathway.rank.bg },
-              ]}
-            >
-              <Text style={[styles.rankPillText, { color: pathway.rank.color }]}>
-                {pathway.rank.title.toUpperCase()}
-              </Text>
-            </View>
+            <Text style={styles.heroEyebrow}>
+              {pathway.track.name.toUpperCase()} · {pathway.rank.title.toUpperCase()}
+            </Text>
             <TouchableOpacity
               style={styles.customizeBtn}
               onPress={openConfigModal}
             >
-              <Ionicons name="options-outline" size={14} color="#1D4ED8" />
-              <Text style={styles.customizeBtnText}>Customize Goal</Text>
+              <Ionicons name="options-outline" size={14} color="#FFFFFF" />
+              <Text style={styles.customizeBtnText}>Customize</Text>
             </TouchableOpacity>
           </View>
 
-          <Text style={styles.heroTrack}>{pathway.track.name}</Text>
           <Text style={styles.heroJourney}>
             {pathway.profile.currentRoleTitle} →{" "}
             {pathway.profile.targetRoleTitle}
@@ -249,7 +243,7 @@ const PathwayScreen: React.FC<any> = ({ navigation, route }) => {
                   styles.progressBarFill,
                   {
                     width: `${pathway.readinessPct}%` as any,
-                    backgroundColor: pathway.track.accentColor,
+                    backgroundColor: "#38BDF8",
                   },
                 ]}
               />
@@ -539,10 +533,7 @@ const PathwayScreen: React.FC<any> = ({ navigation, route }) => {
               return (
                 <TouchableOpacity
                   key={course.id}
-                  style={[
-                    styles.courseRowCard,
-                    { backgroundColor: course.color || "#EEF2FF" },
-                  ]}
+                  style={styles.courseRowCard}
                   onPress={() =>
                     navigation.navigate("CourseDescription", { course })
                   }
@@ -762,54 +753,96 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 36,
     paddingBottom: 14,
-    backgroundColor: "#FFFFFF",
-    borderBottomWidth: 1,
-    borderBottomColor: "#E2E8F0",
+    backgroundColor: "#F8FAFC",
   },
-  back: { fontSize: 16, fontWeight: "700", color: "#0F172A" },
-  headerTitle: { fontSize: 18, fontWeight: "900", color: "#0F172A" },
-  scroll: { flex: 1, paddingHorizontal: 16, paddingTop: 16 },
-  heroCard: {
-    borderRadius: 18,
-    padding: 18,
-    marginBottom: 14,
+  headerIconBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#DBEAFE",
+    borderColor: "#E2E8F0",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  headerTitle: { fontSize: 18, fontWeight: "900", color: "#0F172A" },
+  gateCard: {
+    margin: 16,
+    marginTop: 24,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 22,
+    padding: 26,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+  },
+  gateIconWrap: {
+    width: 56,
+    height: 56,
+    borderRadius: 18,
+    backgroundColor: "#EFF6FF",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 12,
+  },
+  gateTitle: { fontSize: 18, fontWeight: "900", color: "#0F172A", textAlign: "center" },
+  gateSub: {
+    fontSize: 13,
+    color: "#64748B",
+    textAlign: "center",
+    marginTop: 6,
+    marginBottom: 18,
+    lineHeight: 19,
+  },
+  gateBtn: {
+    backgroundColor: "#2563EB",
+    paddingHorizontal: 22,
+    paddingVertical: 13,
+    borderRadius: 12,
+  },
+  gateBtnText: { color: "#FFFFFF", fontWeight: "800", fontSize: 14 },
+  scroll: { flex: 1, paddingHorizontal: 16, paddingTop: 4 },
+  heroCard: {
+    backgroundColor: "#0F172A",
+    borderRadius: 22,
+    padding: 20,
+    marginBottom: 14,
   },
   heroTopRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     marginBottom: 10,
+    gap: 8,
   },
-  rankPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
+  heroEyebrow: {
+    flex: 1,
+    fontSize: 10.5,
+    fontWeight: "800",
+    color: "#93C5FD",
+    letterSpacing: 0.7,
   },
-  rankPillText: { fontSize: 11, fontWeight: "900" },
   customizeBtn: {
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    backgroundColor: "#FFFFFF",
-    paddingHorizontal: 10,
+    backgroundColor: "rgba(255,255,255,0.14)",
+    paddingHorizontal: 11,
     paddingVertical: 6,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#CBD5E1",
+    borderColor: "rgba(255,255,255,0.18)",
   },
-  customizeBtnText: { fontSize: 12, fontWeight: "800", color: "#1D4ED8" },
-  heroTrack: { fontSize: 13, fontWeight: "800", color: "#475569" },
+  customizeBtnText: { fontSize: 12, fontWeight: "800", color: "#FFFFFF" },
   heroJourney: {
     fontSize: 20,
     fontWeight: "900",
-    color: "#0F172A",
+    color: "#FFFFFF",
     marginTop: 2,
   },
   heroSub: {
     fontSize: 13,
-    color: "#334155",
+    color: "#CBD5E1",
     marginTop: 6,
     lineHeight: 19,
   },
@@ -819,20 +852,20 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 6,
   },
-  readinessTitle: { fontSize: 12, fontWeight: "800", color: "#1E293B" },
-  readinessPct: { fontSize: 13, fontWeight: "900", color: "#0F172A" },
+  readinessTitle: { fontSize: 12, fontWeight: "700", color: "#CBD5E1" },
+  readinessPct: { fontSize: 13, fontWeight: "900", color: "#FFFFFF" },
   progressBarBg: {
-    height: 9,
-    backgroundColor: "#CBD5E1",
+    height: 8,
+    backgroundColor: "rgba(255,255,255,0.16)",
     borderRadius: 999,
     overflow: "hidden",
   },
   progressBarFill: { height: "100%", borderRadius: 999 },
   readinessMeta: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: "#475569",
-    marginTop: 6,
+    fontSize: 11.5,
+    fontWeight: "600",
+    color: "#94A3B8",
+    marginTop: 7,
   },
   trackTab: {
     paddingHorizontal: 14,
@@ -994,9 +1027,12 @@ const styles = StyleSheet.create({
   courseRowCard: {
     flexDirection: "row",
     alignItems: "center",
-    padding: 14,
-    borderRadius: 14,
-    marginBottom: 8,
+    backgroundColor: "#FFFFFF",
+    padding: 15,
+    borderRadius: 16,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
   },
   courseBadgeRow: {
     flexDirection: "row",

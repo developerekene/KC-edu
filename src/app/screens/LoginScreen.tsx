@@ -9,16 +9,20 @@ import {
   Alert,
   Image,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { authService } from "../redux/configration/auth.service";
 import appLogo from "../utils/Constants/appLogo";
+import BackButton from "../components/common/BackButton";
 
 const LoginScreen: React.FC<any> = ({ navigation }) => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const canGoBack = typeof navigation?.canGoBack === "function" && navigation.canGoBack();
+  const canGoBack =
+    typeof navigation?.canGoBack === "function" && navigation.canGoBack();
 
   const goToHome = () => {
     navigation.reset({
@@ -46,91 +50,126 @@ const LoginScreen: React.FC<any> = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
+      {/* TOP BAR */}
       <View style={styles.header}>
         {canGoBack ? (
-          <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Text style={styles.back}>← Back</Text>
-          </TouchableOpacity>
+          <BackButton onPress={() => navigation.goBack()} />
         ) : (
-          <View style={{ width: 52 }} />
+          <View style={{ width: 40 }} />
         )}
-        <View style={{ width: 24 }} />
+        <Text style={styles.headerBrand}>Knowledge City</Text>
+        <View style={{ width: 40 }} />
       </View>
 
       <ScrollView
         style={styles.scrollContainer}
-        contentContainerStyle={{ paddingBottom: 120 }}
+        contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.card}>
-          <View style={styles.avatar}>
+        {/* DARK NAVY HERO BANNER MATCHING HOME SCREEN */}
+        <View style={styles.heroCard}>
+          <View style={styles.logoWrap}>
             <Image source={appLogo} style={styles.logo} resizeMode="contain" />
           </View>
-
-          <Text style={styles.title}>Welcome Back</Text>
-          <Text style={styles.subtitle}>
-            Sign in to continue to your account
+          <Text style={styles.heroEyebrow}>Member & Mentor Portal</Text>
+          <Text style={styles.heroTitle}>Welcome Back</Text>
+          <Text style={styles.heroSubtitle}>
+            Sign in to continue your 3-year career pathway, tech courses, and mentor sessions.
           </Text>
+        </View>
 
+        {/* FORM CARD */}
+        <View style={styles.formCard}>
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>Email</Text>
-            <TextInput
-              placeholder="you@example.com"
-              placeholderTextColor="#94A3B8"
-              style={styles.input}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              value={email}
-              onChangeText={setEmail}
-            />
+            <Text style={styles.label}>Email Address</Text>
+            <View style={styles.inputShell}>
+              <Ionicons
+                name="mail-outline"
+                size={18}
+                color="#64748B"
+                style={styles.inputIcon}
+              />
+              <TextInput
+                placeholder="you@example.com"
+                placeholderTextColor="#94A3B8"
+                style={styles.input}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                value={email}
+                onChangeText={setEmail}
+              />
+            </View>
           </View>
 
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>Password</Text>
-            <TextInput
-              placeholder="••••••••"
-              placeholderTextColor="#94A3B8"
-              style={styles.input}
-              secureTextEntry
-              value={password}
-              onChangeText={setPassword}
-            />
+            <View style={styles.labelRow}>
+              <Text style={styles.label}>Password</Text>
+              <TouchableOpacity
+                onPress={() => navigation.navigate("ForgotPasswordScreen")}
+              >
+                <Text style={styles.forgotLink}>Forgot Password?</Text>
+              </TouchableOpacity>
+            </View>
+            <View style={styles.inputShell}>
+              <Ionicons
+                name="lock-closed-outline"
+                size={18}
+                color="#64748B"
+                style={styles.inputIcon}
+              />
+              <TextInput
+                placeholder="Enter your password"
+                placeholderTextColor="#94A3B8"
+                style={styles.input}
+                secureTextEntry={!showPassword}
+                value={password}
+                onChangeText={setPassword}
+              />
+              <TouchableOpacity
+                onPress={() => setShowPassword((prev) => !prev)}
+                style={styles.eyeBtn}
+                accessibilityLabel={showPassword ? "Hide password" : "Show password"}
+              >
+                <Ionicons
+                  name={showPassword ? "eye-off-outline" : "eye-outline"}
+                  size={19}
+                  color="#64748B"
+                />
+              </TouchableOpacity>
+            </View>
           </View>
 
           <TouchableOpacity
+            activeOpacity={0.88}
             style={[styles.loginBtn, loading && { opacity: 0.7 }]}
             disabled={loading}
             onPress={handleLogin}
           >
             <Text style={styles.loginText}>
-              {loading ? "Fetching your information..." : "Login"}
+              {loading ? "Signing you in..." : "Sign In"}
             </Text>
+            {!loading && (
+              <Ionicons name="arrow-forward" size={17} color="#FFFFFF" />
+            )}
           </TouchableOpacity>
 
           <TouchableOpacity
+            activeOpacity={0.82}
             style={styles.guestBtn}
             disabled={loading}
             onPress={goToHome}
           >
-            <Text style={styles.guestText}>Continue as Guest</Text>
+            <Text style={styles.guestText}>Browse as Guest</Text>
           </TouchableOpacity>
+        </View>
 
-          <View style={styles.footer}>
-            <TouchableOpacity
-              onPress={() => navigation.navigate("ForgotPasswordScreen")}
-            >
-              <Text style={styles.signupLink}>Forgot Password?</Text>
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.footer}>
-            <Text style={styles.footerText}>Don’t have an account?</Text>
-            <TouchableOpacity
-              onPress={() => navigation.navigate("SignupScreen")}
-            >
-              <Text style={styles.signupLink}> Sign up</Text>
-            </TouchableOpacity>
-          </View>
+        {/* FOOTER SWITCH */}
+        <View style={styles.footer}>
+          <Text style={styles.footerText}>New to Knowledge City?</Text>
+          <TouchableOpacity onPress={() => navigation.navigate("SignupScreen")}>
+            <Text style={styles.signupLink}> Create Account</Text>
+          </TouchableOpacity>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -142,7 +181,7 @@ export default LoginScreen;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#F8FAFC",
     paddingTop: 36,
   },
   header: {
@@ -150,107 +189,147 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 16,
-    marginBottom: 12,
+    paddingBottom: 10,
   },
-  back: {
+  headerBrand: {
     fontSize: 16,
-    fontWeight: "700",
+    fontWeight: "900",
     color: "#0F172A",
   },
   scrollContainer: {
     flex: 1,
     paddingHorizontal: 16,
   },
-  card: {
-    backgroundColor: "#EEF2FF",
-    padding: 24,
-    borderRadius: 20,
-    marginTop: 20,
+  scrollContent: {
+    paddingTop: 6,
+    paddingBottom: 60,
   },
-  avatar: {
-    width: 84,
-    height: 84,
-    borderRadius: 42,
+  heroCard: {
+    backgroundColor: "#0F172A",
+    borderRadius: 24,
+    padding: 22,
+    marginBottom: 16,
+  },
+  logoWrap: {
+    width: 56,
+    height: 56,
+    borderRadius: 16,
     backgroundColor: "#FFFFFF",
     alignItems: "center",
     justifyContent: "center",
-    alignSelf: "center",
     marginBottom: 14,
-    borderWidth: 1,
-    borderColor: "#E0E7FF",
-    overflow: "hidden",
   },
   logo: {
-    width: 68,
-    height: 68,
+    width: 42,
+    height: 42,
   },
-  title: {
-    fontSize: 22,
+  heroEyebrow: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#93C5FD",
+    marginBottom: 4,
+  },
+  heroTitle: {
+    fontSize: 24,
     fontWeight: "900",
-    color: "#0F172A",
-    textAlign: "center",
+    color: "#FFFFFF",
   },
-  subtitle: {
-    fontSize: 14,
-    color: "#475569",
-    textAlign: "center",
-    marginBottom: 20,
+  heroSubtitle: {
+    fontSize: 13.5,
+    color: "#CBD5E1",
+    lineHeight: 20,
+    marginTop: 6,
+  },
+  formCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 22,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
   },
   inputGroup: {
-    marginBottom: 14,
+    marginBottom: 16,
+  },
+  labelRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 6,
   },
   label: {
     fontSize: 13,
-    fontWeight: "700",
-    color: "#475569",
+    fontWeight: "800",
+    color: "#334155",
     marginBottom: 6,
   },
-  input: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 12,
-    padding: 14,
-    fontSize: 14,
+  forgotLink: {
+    fontSize: 12.5,
+    fontWeight: "800",
+    color: "#2563EB",
+    marginBottom: 6,
+  },
+  inputShell: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#F8FAFC",
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: "#E2E8F0",
+    paddingHorizontal: 12,
+  },
+  inputIcon: {
+    marginRight: 8,
+  },
+  input: {
+    flex: 1,
+    paddingVertical: 14,
+    fontSize: 14.5,
     color: "#0F172A",
+  },
+  eyeBtn: {
+    padding: 6,
   },
   loginBtn: {
     backgroundColor: "#2563EB",
-    padding: 16,
+    paddingVertical: 15,
     borderRadius: 14,
+    flexDirection: "row",
     alignItems: "center",
-    marginTop: 10,
+    justifyContent: "center",
+    gap: 8,
+    marginTop: 6,
   },
   loginText: {
     color: "#FFFFFF",
-    fontSize: 16,
-    fontWeight: "900",
+    fontSize: 15.5,
+    fontWeight: "800",
   },
   guestBtn: {
-    backgroundColor: "#FFFFFF",
-    padding: 14,
+    backgroundColor: "#F8FAFC",
+    paddingVertical: 14,
     borderRadius: 14,
     alignItems: "center",
-    marginTop: 12,
+    marginTop: 10,
     borderWidth: 1,
-    borderColor: "#CBD5E1",
+    borderColor: "#E2E8F0",
   },
   guestText: {
-    color: "#0F172A",
-    fontSize: 15,
+    color: "#334155",
+    fontSize: 14,
     fontWeight: "800",
   },
   footer: {
     flexDirection: "row",
     justifyContent: "center",
-    marginTop: 16,
+    alignItems: "center",
+    marginTop: 20,
   },
   footerText: {
-    fontSize: 13,
-    color: "#475569",
+    fontSize: 13.5,
+    color: "#64748B",
   },
   signupLink: {
-    fontSize: 13,
+    fontSize: 13.5,
     fontWeight: "900",
     color: "#2563EB",
   },

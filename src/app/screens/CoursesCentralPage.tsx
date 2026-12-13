@@ -1,18 +1,66 @@
-import React from "react";
-import { View, Text, FlatList, TouchableOpacity, StyleSheet } from "react-native";
+import React, { useMemo, useState } from "react";
+import {
+  View,
+  Text,
+  FlatList,
+  TouchableOpacity,
+  StyleSheet,
+  ScrollView,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useSelector } from "react-redux";
 import { RootState } from "../redux/store";
 import newCourseArray from "../utils/Constants/newCourseArray";
 import { requireAuthAccess } from "../utils/notificationService";
+import BackButton from "../components/common/BackButton";
+
+const CATEGORIES = ["All", "Engineering", "Design & Data", "Cloud & Security"];
 
 const CoursesCentralPage: React.FC<any> = ({ navigation }) => {
   const user = useSelector((state: RootState) => state.user);
   const reduxCourses = useSelector((state: RootState) => state.courses);
-  const courses = reduxCourses && reduxCourses.length > 0 ? reduxCourses : newCourseArray;
+  const courses =
+    reduxCourses && reduxCourses.length > 0 ? reduxCourses : newCourseArray;
+  const [selectedCategory, setSelectedCategory] = useState("All");
 
   const isMentor = user?.isLoggedIn && user?.userType === "mentor";
   const purchasedIds = user?.purchasedCourses || [];
+  const completedMap = user?.completedModules || {};
+
+  const filteredCourses = useMemo(() => {
+    if (selectedCategory === "All") return courses;
+    return courses.filter((c: any) => {
+      const text = `${c.title} ${c.description} ${(c.pathwayTracks || []).join(" ")}`.toLowerCase();
+      if (selectedCategory === "Engineering") {
+        return (
+          text.includes("html") ||
+          text.includes("javascript") ||
+          text.includes("python") ||
+          text.includes("backend") ||
+          text.includes("frontend")
+        );
+      }
+      if (selectedCategory === "Design & Data") {
+        return (
+          text.includes("ui/ux") ||
+          text.includes("design") ||
+          text.includes("data") ||
+          text.includes("sql") ||
+          text.includes("critical")
+        );
+      }
+      if (selectedCategory === "Cloud & Security") {
+        return (
+          text.includes("cloud") ||
+          text.includes("devops") ||
+          text.includes("cyber") ||
+          text.includes("security")
+        );
+      }
+      return true;
+    });
+  }, [courses, selectedCategory]);
 
   const CourseCard = ({ item }: { item: any }) => {
     const isPaid = typeof item.price === "number" && item.price > 0;
@@ -20,62 +68,85 @@ const CoursesCentralPage: React.FC<any> = ({ navigation }) => {
       !isPaid ||
       purchasedIds.includes(item.id) ||
       (item.instructorId && item.instructorId === user?.uniqueId);
+    const totalMods = item.modules?.length || 0;
+    const doneMods = (completedMap[item.id] || []).length;
+    const pct =
+      totalMods > 0 ? Math.min(100, Math.round((doneMods / totalMods) * 100)) : 0;
 
     return (
       <TouchableOpacity
-        style={[styles.courseCard, { backgroundColor: item.color || "#EEF2FF" }]}
+        activeOpacity={0.88}
+        style={styles.courseCard}
         onPress={() => {
-          if (!requireAuthAccess(navigation, Boolean(user?.isLoggedIn), item.title)) {
+          if (
+            !requireAuthAccess(navigation, Boolean(user?.isLoggedIn), item.title)
+          ) {
             return;
           }
           navigation.navigate("CourseDescription", { course: item });
         }}
       >
-        <View style={styles.cardHeader}>
-          <Text style={styles.courseTitle}>{item.title}</Text>
-          <View style={styles.priceBadge}>
-            <Text style={styles.priceBadgeText}>
+        <View
+          style={[
+            styles.cardTopBand,
+            { backgroundColor: item.color || "#EFF6FF" },
+          ]}
+        >
+          <View style={styles.cardHeader}>
+            <Text style={styles.courseMetaTop}>
+              {item.level}
+              {item.instructorName ? ` · ${item.instructorName}` : ""}
+            </Text>
+            <Text style={styles.priceText}>
               {isPaid
                 ? isOwned
-                  ? `Purchased · $${item.price.toFixed(2)}`
+                  ? `Owned · $${item.price.toFixed(2)}`
                   : `$${item.price.toFixed(2)}`
                 : "Free"}
             </Text>
           </View>
+          <Text style={styles.courseTitle}>{item.title}</Text>
         </View>
 
-        <Text style={styles.courseLevel}>
-          {item.level}
-          {item.instructorName ? ` · By ${item.instructorName}` : ""}
-        </Text>
+        <View style={styles.cardBody}>
+          <Text style={styles.courseDescription} numberOfLines={2}>
+            {item.description}
+          </Text>
 
-        <Text style={styles.courseDescription}>{item.description}</Text>
-
-        <View style={styles.cardMeta}>
-          <Text style={styles.courseMeta}>⏱ {item.estimatedTime}</Text>
           <Text style={styles.courseMeta}>
-            📚 {item.modules?.length || 0} Modules
+            {totalMods} Modules · {item.estimatedTime}
           </Text>
-        </View>
 
-        {item.outcomes && item.outcomes.length > 0 && (
-          <View style={styles.outcomes}>
-            {item.outcomes.slice(0, 2).map((outcome: string, index: number) => (
-              <Text key={index} style={styles.outcomeText}>
-                • {outcome}
+          {user?.isLoggedIn && doneMods > 0 ? (
+            <View style={styles.progressRow}>
+              <View style={styles.progressTrack}>
+                <View
+                  style={[styles.progressFill, { width: `${pct}%` as any }]}
+                />
+              </View>
+              <Text style={styles.progressPct}>{pct}%</Text>
+            </View>
+          ) : (
+            item.outcomes &&
+            item.outcomes.length > 0 && (
+              <Text style={styles.outcomeText} numberOfLines={1}>
+                • {item.outcomes[0]}
               </Text>
-            ))}
-          </View>
-        )}
+            )
+          )}
 
-        <View style={styles.courseFooter}>
-          <Text style={styles.courseAction}>
-            {!user?.isLoggedIn
-              ? "Sign In to Start →"
-              : isOwned
-              ? "Start Learning →"
-              : `Enroll for $${item.price.toFixed(2)} →`}
-          </Text>
+          <View style={styles.courseFooter}>
+            <Text style={styles.courseAction}>
+              {!user?.isLoggedIn
+                ? "Sign In to Start"
+                : doneMods > 0
+                ? "Continue Course"
+                : isOwned
+                ? "Start Learning"
+                : `Enroll · $${item.price.toFixed(2)}`}
+            </Text>
+            <Ionicons name="arrow-forward" size={15} color="#2563EB" />
+          </View>
         </View>
       </TouchableOpacity>
     );
@@ -95,32 +166,74 @@ const CoursesCentralPage: React.FC<any> = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
-      <TouchableOpacity
-        style={styles.backButton}
-        onPress={() => navigation.goBack()}
-      >
-        <Text style={styles.backArrow}>← Back</Text>
-      </TouchableOpacity>
-
-      <Text style={styles.header}>All Courses</Text>
+      <View style={styles.topBar}>
+        <BackButton onPress={() => navigation.goBack()} />
+        <Text style={styles.topBarTitle}>Course Catalog</Text>
+        <View style={{ width: 40 }} />
+      </View>
 
       <FlatList
-        data={courses}
+        data={filteredCourses}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => <CourseCard item={item} />}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 16 }}
-      />
+        contentContainerStyle={styles.listContent}
+        ListHeaderComponent={
+          <View>
+            <View style={styles.heroCard}>
+              <Text style={styles.heroEyebrow}>Knowledge City Academy</Text>
+              <Text style={styles.heroTitle}>
+                {courses.length} Structured Tech Courses
+              </Text>
+              <Text style={styles.heroSub}>
+                Learn through guided lessons, video walkthroughs, hands-on practicals, and real-world challenges.
+              </Text>
+            </View>
 
-      <TouchableOpacity style={styles.createBtn} onPress={handleBottomAction}>
-        <Text style={styles.createBtnText}>
-          {!user?.isLoggedIn
-            ? "Sign In to Track Progress & Enroll"
-            : isMentor
-              ? "+ Create & Sell Course"
-              : "Become a Mentor to Create & Sell Courses →"}
-        </Text>
-      </TouchableOpacity>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.filterScroll}
+              contentContainerStyle={{ gap: 8, paddingRight: 16 }}
+            >
+              {CATEGORIES.map((cat) => {
+                const active = selectedCategory === cat;
+                return (
+                  <TouchableOpacity
+                    key={cat}
+                    style={[styles.filterTab, active && styles.filterTabActive]}
+                    onPress={() => setSelectedCategory(cat)}
+                  >
+                    <Text
+                      style={[
+                        styles.filterTabText,
+                        active && styles.filterTabTextActive,
+                      ]}
+                    >
+                      {cat}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </View>
+        }
+        ListFooterComponent={
+          <TouchableOpacity
+            style={styles.createBtn}
+            onPress={handleBottomAction}
+          >
+            <Text style={styles.createBtnText}>
+              {!user?.isLoggedIn
+                ? "Sign In to Track Progress & Enroll"
+                : isMentor
+                ? "+ Create & Sell Course"
+                : "Become a Mentor to Create & Sell Courses"}
+            </Text>
+            <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />
+          </TouchableOpacity>
+        }
+      />
     </SafeAreaView>
   );
 };
@@ -128,42 +241,108 @@ const CoursesCentralPage: React.FC<any> = ({ navigation }) => {
 export default CoursesCentralPage;
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16, paddingTop: 36, backgroundColor: "#F8FAFC" },
-  header: { fontSize: 24, fontWeight: "900", marginBottom: 16, color: "#0F172A" },
-  courseCard: { padding: 16, borderRadius: 14, marginBottom: 12 },
-  courseTitle: { fontSize: 18, fontWeight: "900", color: "#0F172A", flex: 1, marginRight: 8 },
-  courseLevel: { fontSize: 12, fontWeight: "700", color: "#475569", marginTop: 4 },
-  courseDescription: { fontSize: 14, marginTop: 6, color: "#334155" },
-  priceBadge: {
-    backgroundColor: "#0F172A",
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  priceBadgeText: { color: "#FFFFFF", fontSize: 11, fontWeight: "800" },
-  createBtn: {
-    marginTop: 12,
-    backgroundColor: "#2563EB",
-    padding: 14,
-    borderRadius: 12,
+  container: { flex: 1, backgroundColor: "#F8FAFC", paddingTop: 36 },
+  topBar: {
+    flexDirection: "row",
     alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingBottom: 12,
   },
-  createBtnText: { color: "#fff", fontWeight: "800", fontSize: 14 },
-  backButton: { marginBottom: 16 },
-  backArrow: { fontSize: 16, fontWeight: "700", color: "#0F172A" },
+  topBarTitle: { fontSize: 17, fontWeight: "900", color: "#0F172A" },
+  listContent: { paddingHorizontal: 16, paddingBottom: 40 },
+  heroCard: {
+    backgroundColor: "#0F172A",
+    borderRadius: 22,
+    padding: 20,
+    marginBottom: 16,
+  },
+  heroEyebrow: { fontSize: 12, fontWeight: "700", color: "#93C5FD" },
+  heroTitle: {
+    fontSize: 21,
+    fontWeight: "900",
+    color: "#FFFFFF",
+    marginTop: 4,
+  },
+  heroSub: {
+    fontSize: 13,
+    color: "#CBD5E1",
+    lineHeight: 19,
+    marginTop: 6,
+  },
+  filterScroll: { marginBottom: 16 },
+  filterTab: {
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 12,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+  },
+  filterTabActive: {
+    backgroundColor: "#2563EB",
+    borderColor: "#2563EB",
+  },
+  filterTabText: { fontSize: 12.5, fontWeight: "700", color: "#475569" },
+  filterTabTextActive: { color: "#FFFFFF" },
+  courseCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 20,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    overflow: "hidden",
+  },
+  cardTopBand: {
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
   cardHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+    marginBottom: 4,
   },
-  cardMeta: {
+  courseMetaTop: { fontSize: 12, fontWeight: "700", color: "#334155" },
+  priceText: { fontSize: 12.5, fontWeight: "900", color: "#1E3A8A" },
+  courseTitle: { fontSize: 18, fontWeight: "900", color: "#0F172A" },
+  cardBody: { padding: 16, gap: 8 },
+  courseDescription: { fontSize: 13.5, color: "#475569", lineHeight: 19 },
+  courseMeta: { fontSize: 12, fontWeight: "700", color: "#64748B" },
+  outcomeText: { fontSize: 12.5, color: "#334155" },
+  progressRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  progressTrack: {
+    flex: 1,
+    height: 6,
+    borderRadius: 999,
+    backgroundColor: "#E2E8F0",
+    overflow: "hidden",
+  },
+  progressFill: {
+    height: "100%",
+    backgroundColor: "#2563EB",
+    borderRadius: 999,
+  },
+  progressPct: { fontSize: 11.5, fontWeight: "800", color: "#2563EB" },
+  courseFooter: {
     flexDirection: "row",
+    alignItems: "center",
     justifyContent: "space-between",
-    marginTop: 8,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: "#F1F5F9",
   },
-  courseMeta: { fontSize: 12, color: "#475569" },
-  outcomes: { marginTop: 8 },
-  outcomeText: { fontSize: 12, color: "#0F172A" },
-  courseFooter: { marginTop: 12 },
-  courseAction: { fontWeight: "800", color: "#0F172A" },
+  courseAction: { fontWeight: "800", color: "#2563EB", fontSize: 13.5 },
+  createBtn: {
+    marginTop: 8,
+    backgroundColor: "#2563EB",
+    paddingVertical: 15,
+    paddingHorizontal: 16,
+    borderRadius: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  createBtnText: { color: "#FFFFFF", fontWeight: "800", fontSize: 14 },
 });

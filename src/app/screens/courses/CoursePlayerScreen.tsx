@@ -6,10 +6,12 @@ import {
   FlatList,
   TouchableOpacity,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { useSelector } from "react-redux";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { RootState } from "../../redux/store";
 import { requireAuthAccess } from "../../utils/notificationService";
+import BackButton from "../../components/common/BackButton";
 
 type Props = {
   route: any;
@@ -27,40 +29,27 @@ const CoursePlayerScreen: React.FC<Props> = ({ route, navigation }) => {
         style={[
           styles.container,
           {
-            paddingTop: Math.max(insets.top, 20) + 36,
-            paddingHorizontal: 24,
-            justifyContent: "center",
-            alignItems: "center",
+            paddingTop: Math.max(insets.top, 20) + 28,
+            paddingHorizontal: 20,
           },
         ]}
       >
-        <Text style={{ fontSize: 22, fontWeight: "900", color: "#0F172A", marginBottom: 8 }}>
-          Sign In Required
-        </Text>
-        <Text
-          style={{
-            fontSize: 14,
-            color: "#64748B",
-            textAlign: "center",
-            lineHeight: 20,
-            marginBottom: 20,
-          }}
-        >
-          Please sign in to take courses, watch lessons, and track your learning progress.
-        </Text>
-        <TouchableOpacity
-          style={{
-            backgroundColor: "#2563EB",
-            paddingHorizontal: 22,
-            paddingVertical: 13,
-            borderRadius: 12,
-          }}
-          onPress={() => requireAuthAccess(navigation, false, "courses")}
-        >
-          <Text style={{ color: "#FFFFFF", fontWeight: "800", fontSize: 15 }}>
-            Sign In to Start Course
+        <BackButton onPress={() => navigation.goBack()} />
+        <View style={styles.authGateCard}>
+          <View style={styles.authIconCircle}>
+            <Ionicons name="lock-closed-outline" size={28} color="#2563EB" />
+          </View>
+          <Text style={styles.authTitle}>Sign In Required</Text>
+          <Text style={styles.authDesc}>
+            Please sign in to take courses, watch lessons, and track your learning progress.
           </Text>
-        </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.authBtn}
+            onPress={() => requireAuthAccess(navigation, false, "courses")}
+          >
+            <Text style={styles.authBtnText}>Sign In to Start Course</Text>
+          </TouchableOpacity>
+        </View>
       </View>
     );
   }
@@ -74,24 +63,21 @@ const CoursePlayerScreen: React.FC<Props> = ({ route, navigation }) => {
 
   return (
     <View style={styles.container}>
-      {/* HEADER */}
+      {/* DARK NAVY HERO HEADER */}
       <View
         style={[
           styles.header,
-          {
-            backgroundColor: course.color || "#EEF2FF",
-            paddingTop: Math.max(insets.top, 20) + 36,
-          },
+          { paddingTop: Math.max(insets.top, 20) + 28 },
         ]}
       >
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Text style={styles.backText}>← Back</Text>
-        </TouchableOpacity>
+        <View style={styles.headerTopRow}>
+          <BackButton variant="dark" onPress={() => navigation.goBack()} />
+          <Text style={styles.headerMeta}>
+            {course.level} · {totalModules} Modules
+          </Text>
+        </View>
 
         <Text style={styles.courseTitle}>{course.title}</Text>
-        <Text style={styles.courseSubtitle}>
-          {course.level} · {totalModules} Modules
-        </Text>
 
         {/* PROGRESS */}
         <View style={styles.progressContainer}>
@@ -99,7 +85,7 @@ const CoursePlayerScreen: React.FC<Props> = ({ route, navigation }) => {
             <View style={[styles.progressFill, { width: `${pct}%` as any }]} />
           </View>
           <Text style={styles.progressText}>
-            {pct}% Complete ({completedModules.length}/{totalModules} Modules)
+            {pct}% Complete · {completedModules.length} of {totalModules} Modules
           </Text>
         </View>
       </View>
@@ -109,10 +95,12 @@ const CoursePlayerScreen: React.FC<Props> = ({ route, navigation }) => {
         data={course.modules}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
         renderItem={({ item, index }) => {
           const isDone = completedModules.includes(item.id);
           return (
             <TouchableOpacity
+              activeOpacity={0.86}
               style={[styles.moduleCard, isDone && styles.moduleCardDone]}
               onPress={() =>
                 navigation.navigate("ModuleOverviewScreen", {
@@ -127,9 +115,11 @@ const CoursePlayerScreen: React.FC<Props> = ({ route, navigation }) => {
                   isDone && { backgroundColor: "#16A34A" },
                 ]}
               >
-                <Text style={styles.moduleIndexText}>
-                  {isDone ? "✓" : index + 1}
-                </Text>
+                {isDone ? (
+                  <Ionicons name="checkmark" size={16} color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.moduleIndexText}>{index + 1}</Text>
+                )}
               </View>
 
               <View style={{ flex: 1 }}>
@@ -137,7 +127,7 @@ const CoursePlayerScreen: React.FC<Props> = ({ route, navigation }) => {
                 <Text style={styles.moduleSummary}>{item.summary}</Text>
               </View>
 
-              <Text style={styles.moduleArrow}>›</Text>
+              <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
             </TouchableOpacity>
           );
         }}
@@ -151,59 +141,93 @@ export default CoursePlayerScreen;
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#F8FAFC" },
   header: {
-    padding: 24,
-    paddingTop: 60,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
+    backgroundColor: "#0F172A",
+    paddingHorizontal: 20,
+    paddingBottom: 22,
+    borderBottomLeftRadius: 26,
+    borderBottomRightRadius: 26,
   },
-  backText: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#0F172A",
-    marginBottom: 12,
+  headerTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 14,
   },
-  courseTitle: { fontSize: 26, fontWeight: "800", color: "#0F172A" },
-  courseSubtitle: { fontSize: 14, color: "#334155", marginTop: 4 },
+  headerMeta: { fontSize: 12.5, fontWeight: "700", color: "#93C5FD" },
+  courseTitle: { fontSize: 24, fontWeight: "900", color: "#FFFFFF" },
   progressContainer: { marginTop: 16 },
   progressBar: {
     height: 8,
-    backgroundColor: "#E5E7EB",
+    backgroundColor: "rgba(148, 163, 184, 0.28)",
     borderRadius: 999,
     overflow: "hidden",
   },
-  progressFill: { height: "100%", backgroundColor: "#2563EB" },
-  progressText: { fontSize: 12, marginTop: 6, color: "#475569", fontWeight: "700" },
-  listContent: { padding: 20 },
+  progressFill: { height: "100%", backgroundColor: "#60A5FA", borderRadius: 999 },
+  progressText: {
+    fontSize: 12,
+    marginTop: 8,
+    color: "#CBD5E1",
+    fontWeight: "700",
+  },
+  listContent: { padding: 16, paddingBottom: 40 },
   moduleCard: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#fff",
+    backgroundColor: "#FFFFFF",
     padding: 16,
-    borderRadius: 14,
+    borderRadius: 18,
     marginBottom: 12,
     borderWidth: 1,
     borderColor: "#E2E8F0",
+    gap: 12,
   },
   moduleCardDone: {
     backgroundColor: "#F0FDF4",
     borderColor: "#BBF7D0",
   },
   moduleIndex: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 36,
+    height: 36,
+    borderRadius: 12,
     backgroundColor: "#2563EB",
     alignItems: "center",
     justifyContent: "center",
-    marginRight: 12,
   },
-  moduleIndexText: { color: "#fff", fontWeight: "700" },
-  moduleTitle: { fontSize: 16, fontWeight: "700", color: "#0F172A" },
-  moduleSummary: { fontSize: 13, color: "#64748B", marginTop: 4 },
-  moduleArrow: {
-    fontSize: 22,
-    fontWeight: "700",
-    color: "#94A3B8",
-    marginLeft: 8,
+  moduleIndexText: { color: "#FFFFFF", fontWeight: "900", fontSize: 14 },
+  moduleTitle: { fontSize: 15.5, fontWeight: "800", color: "#0F172A" },
+  moduleSummary: { fontSize: 13, color: "#64748B", marginTop: 3, lineHeight: 18 },
+  authGateCard: {
+    marginTop: 40,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 22,
+    padding: 24,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
   },
+  authIconCircle: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: "#EFF6FF",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 14,
+  },
+  authTitle: { fontSize: 20, fontWeight: "900", color: "#0F172A", marginBottom: 8 },
+  authDesc: {
+    fontSize: 14,
+    color: "#64748B",
+    textAlign: "center",
+    lineHeight: 20,
+    marginBottom: 20,
+  },
+  authBtn: {
+    width: "100%",
+    backgroundColor: "#2563EB",
+    paddingVertical: 14,
+    borderRadius: 14,
+    alignItems: "center",
+  },
+  authBtnText: { color: "#FFFFFF", fontWeight: "800", fontSize: 15 },
 });

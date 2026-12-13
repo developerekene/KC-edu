@@ -11,6 +11,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSelector } from "react-redux";
 import { RootState } from "../redux/store";
 import { computePathwayProgress } from "../utils/Constants/careerPathways";
+import BackButton from "../components/common/BackButton";
 
 const CityMapPage: React.FC<any> = ({ navigation }) => {
   const user = useSelector((state: RootState) => state.user);
@@ -22,25 +23,23 @@ const CityMapPage: React.FC<any> = ({ navigation }) => {
     return (
       <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
         <View style={styles.headerRow}>
-          <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Text style={styles.backArrow}>← Back</Text>
-          </TouchableOpacity>
+          <BackButton onPress={() => navigation.goBack()} />
           <Text style={styles.header}>Career Map</Text>
-          <View style={{ width: 54 }} />
+          <View style={{ width: 40 }} />
         </View>
-        <View style={{ marginTop: 40, backgroundColor: "#FFFFFF", borderRadius: 16, padding: 24, alignItems: "center", borderWidth: 1, borderColor: "#E2E8F0" }}>
-          <Ionicons name="lock-closed-outline" size={28} color="#2563EB" />
-          <Text style={{ fontSize: 17, fontWeight: "800", color: "#0F172A", marginTop: 10 }}>
-            Sign In to View Career Map
-          </Text>
-          <Text style={{ fontSize: 13, color: "#64748B", textAlign: "center", marginTop: 6, marginBottom: 16 }}>
+        <View style={styles.gateCard}>
+          <View style={styles.gateIconWrap}>
+            <Ionicons name="lock-closed-outline" size={28} color="#2563EB" />
+          </View>
+          <Text style={styles.gateTitle}>Sign In to View Career Map</Text>
+          <Text style={styles.gateSub}>
             Log in to track your personalized career districts and milestones.
           </Text>
           <TouchableOpacity
-            style={{ backgroundColor: "#2563EB", paddingHorizontal: 20, paddingVertical: 12, borderRadius: 10 }}
+            style={styles.gateBtn}
             onPress={() => navigation.navigate("LoginScreen")}
           >
-            <Text style={{ color: "#FFFFFF", fontWeight: "700", fontSize: 13 }}>Sign In →</Text>
+            <Text style={styles.gateBtnText}>Sign In →</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -50,11 +49,12 @@ const CityMapPage: React.FC<any> = ({ navigation }) => {
   return (
     <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
       <View style={styles.headerRow}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Text style={styles.backArrow}>← Back</Text>
-        </TouchableOpacity>
+        <BackButton onPress={() => navigation.goBack()} />
         <Text style={styles.header}>Career Map</Text>
-        <TouchableOpacity onPress={() => navigation.navigate("PathwayScreen")}>
+        <TouchableOpacity
+          style={styles.roadmapActionBtn}
+          onPress={() => navigation.navigate("PathwayScreen")}
+        >
           <Text style={styles.pathwayLink}>Roadmap</Text>
         </TouchableOpacity>
       </View>
@@ -89,10 +89,9 @@ const CityMapPage: React.FC<any> = ({ navigation }) => {
               <TouchableOpacity
                 style={[
                   styles.districtCard,
-                  { backgroundColor: stage.softBg },
                   isActive && {
-                    borderColor: stage.accentColor,
-                    borderWidth: 2,
+                    borderColor: "#2563EB",
+                    borderWidth: 1.8,
                   },
                 ]}
                 onPress={() =>
@@ -244,28 +243,69 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 14,
+    marginBottom: 16,
   },
-  backArrow: { fontSize: 16, fontWeight: "700", color: "#0F172A" },
   header: { fontSize: 18, fontWeight: "900", color: "#0F172A" },
-  pathwayLink: { fontSize: 13, fontWeight: "800", color: "#2563EB" },
+  roadmapActionBtn: {
+    backgroundColor: "#EFF6FF",
+    borderWidth: 1,
+    borderColor: "#BFDBFE",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+  },
+  pathwayLink: { fontSize: 12.5, fontWeight: "800", color: "#2563EB" },
+  gateCard: {
+    marginTop: 28,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 22,
+    padding: 26,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+  },
+  gateIconWrap: {
+    width: 56,
+    height: 56,
+    borderRadius: 18,
+    backgroundColor: "#EFF6FF",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 12,
+  },
+  gateTitle: { fontSize: 18, fontWeight: "900", color: "#0F172A" },
+  gateSub: {
+    fontSize: 13,
+    color: "#64748B",
+    textAlign: "center",
+    marginTop: 6,
+    marginBottom: 18,
+    lineHeight: 19,
+  },
+  gateBtn: {
+    backgroundColor: "#2563EB",
+    paddingHorizontal: 22,
+    paddingVertical: 13,
+    borderRadius: 12,
+  },
+  gateBtnText: { color: "#FFFFFF", fontWeight: "800", fontSize: 14 },
   banner: {
     backgroundColor: "#0F172A",
-    borderRadius: 18,
-    padding: 18,
+    borderRadius: 22,
+    padding: 20,
     marginBottom: 18,
   },
   bannerEyebrow: {
-    fontSize: 10,
-    fontWeight: "900",
+    fontSize: 10.5,
+    fontWeight: "800",
     color: "#93C5FD",
-    letterSpacing: 0.7,
+    letterSpacing: 0.8,
   },
   bannerTitle: {
-    fontSize: 18,
+    fontSize: 19,
     fontWeight: "900",
     color: "#FFFFFF",
-    marginTop: 4,
+    marginTop: 6,
   },
   bannerSub: {
     fontSize: 13,
@@ -274,7 +314,8 @@ const styles = StyleSheet.create({
     lineHeight: 19,
   },
   districtCard: {
-    borderRadius: 18,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 20,
     padding: 16,
     borderWidth: 1,
     borderColor: "#E2E8F0",
@@ -344,11 +385,11 @@ const styles = StyleSheet.create({
     borderRadius: 2,
   },
   summitCard: {
-    backgroundColor: "#1E293B",
-    borderRadius: 18,
-    padding: 18,
+    backgroundColor: "#0F172A",
+    borderRadius: 22,
+    padding: 20,
     borderWidth: 1,
-    borderColor: "#334155",
+    borderColor: "#1E293B",
   },
   summitTag: { fontSize: 11, fontWeight: "900", color: "#FCD34D" },
   summitTitle: {

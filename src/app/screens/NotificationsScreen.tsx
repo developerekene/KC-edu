@@ -24,6 +24,7 @@ import {
   triggerAppAndPushNotification,
 } from "../utils/notificationService";
 import { NotificationItem } from "../utils/TypesAndInterface/TypesAndInterface";
+import BackButton from "../components/common/BackButton";
 
 type FilterTab = "all" | "unread" | "pathway" | "course" | "mentor";
 
@@ -94,14 +95,9 @@ const NotificationsScreen: React.FC<any> = ({ navigation }) => {
     return (
       <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
         <View style={styles.header}>
-          <TouchableOpacity
-            style={styles.iconBtn}
-            onPress={() => navigation.goBack()}
-          >
-            <Ionicons name="arrow-back" size={20} color="#0F172A" />
-          </TouchableOpacity>
+          <BackButton onPress={() => navigation.goBack()} />
           <Text style={styles.headerTitle}>Notifications</Text>
-          <View style={{ width: 36 }} />
+          <View style={{ width: 40 }} />
         </View>
         <View style={styles.gateBox}>
           <View style={styles.gateIcon}>
@@ -191,12 +187,7 @@ const NotificationsScreen: React.FC<any> = ({ navigation }) => {
     <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
       {/* HEADER */}
       <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.iconBtn}
-          onPress={() => navigation.goBack()}
-        >
-          <Ionicons name="arrow-back" size={20} color="#0F172A" />
-        </TouchableOpacity>
+        <BackButton onPress={() => navigation.goBack()} />
         <View style={{ flex: 1 }}>
           <Text style={styles.headerEyebrow}>INBOX & PUSH ALERTS</Text>
           <Text style={styles.headerTitle}>
@@ -478,7 +469,7 @@ const NotificationsScreen: React.FC<any> = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: "#F8FAFC",
   },
   header: {
     flexDirection: "row",
@@ -486,16 +477,16 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 16,
     paddingTop: 36,
-    paddingBottom: 12,
-    backgroundColor: "#FFFFFF",
-    borderBottomWidth: 1,
-    borderBottomColor: "#E2E8F0",
+    paddingBottom: 14,
+    backgroundColor: "#F8FAFC",
   },
   iconBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: "#F1F5F9",
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -641,8 +632,8 @@ const styles = StyleSheet.create({
     borderColor: "#E2E8F0",
   },
   filterPillActive: {
-    backgroundColor: "#0F172A",
-    borderColor: "#0F172A",
+    backgroundColor: "#2563EB",
+    borderColor: "#2563EB",
   },
   filterPillText: {
     fontSize: 12,

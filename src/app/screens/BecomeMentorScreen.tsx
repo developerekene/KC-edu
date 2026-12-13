@@ -25,6 +25,7 @@ import {
 } from "../utils/mentorMediaHelper";
 import { MentorVideoPitchBox } from "../utils/MentorVideoPitchBox";
 import { MentorAnalyticsWallet } from "../components/career";
+import BackButton from "../components/common/BackButton";
 
 const ID_TYPES: Array<"Passport" | "National ID" | "Driver's License"> = [
   "Passport",
@@ -429,13 +430,11 @@ const BecomeMentorScreen: React.FC<any> = ({ navigation }) => {
   return (
     <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Text style={styles.back}>← Back</Text>
-        </TouchableOpacity>
+        <BackButton onPress={() => navigation.goBack()} />
         <Text style={styles.headerTitle}>
           {isMentor ? "Mentor Studio" : "Become a Mentor"}
         </Text>
-        <View style={{ width: 48 }} />
+        <View style={{ width: 40 }} />
       </View>
 
       <ScrollView
@@ -1102,7 +1101,7 @@ const BecomeMentorScreen: React.FC<any> = ({ navigation }) => {
 export default BecomeMentorScreen;
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF" },
+  container: { flex: 1, backgroundColor: "#F8FAFC" },
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -1110,68 +1109,64 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 36,
     paddingBottom: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: "#E2E8F0",
+    backgroundColor: "#F8FAFC",
   },
-  back: { fontSize: 16, fontWeight: "700", color: "#0F172A" },
   headerTitle: { fontSize: 18, fontWeight: "900", color: "#0F172A" },
-  scroll: { flex: 1, paddingHorizontal: 16, paddingTop: 16 },
+  scroll: { flex: 1, paddingHorizontal: 16, paddingTop: 4 },
   memberHero: {
-    backgroundColor: "#EEF2FF",
-    borderRadius: 18,
-    padding: 18,
+    backgroundColor: "#0F172A",
+    borderRadius: 22,
+    padding: 20,
     marginBottom: 20,
   },
   mentorHero: {
-    backgroundColor: "#ECFDF5",
-    borderRadius: 18,
-    padding: 18,
+    backgroundColor: "#0F172A",
+    borderRadius: 22,
+    padding: 20,
     marginBottom: 20,
-    borderWidth: 1,
-    borderColor: "#A7F3D0",
   },
   memberBadge: {
     alignSelf: "flex-start",
-    backgroundColor: "#1E293B",
+    backgroundColor: "rgba(147, 197, 253, 0.16)",
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 999,
+    borderRadius: 8,
     marginBottom: 10,
   },
-  memberBadgeText: { color: "#FFFFFF", fontSize: 11, fontWeight: "800" },
+  memberBadgeText: { color: "#93C5FD", fontSize: 10.5, fontWeight: "800", letterSpacing: 0.6 },
   rolePill: {
     alignSelf: "flex-start",
-    backgroundColor: "#059669",
+    backgroundColor: "rgba(52, 211, 153, 0.18)",
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 999,
+    borderRadius: 8,
     marginBottom: 10,
   },
-  rolePillText: { color: "#FFFFFF", fontSize: 11, fontWeight: "800" },
-  heroTitle: { fontSize: 22, fontWeight: "900", color: "#0F172A" },
+  rolePillText: { color: "#34D399", fontSize: 10.5, fontWeight: "800", letterSpacing: 0.6 },
+  heroTitle: { fontSize: 22, fontWeight: "900", color: "#FFFFFF" },
   heroSubtitle: {
-    fontSize: 14,
-    color: "#334155",
+    fontSize: 13.5,
+    color: "#CBD5E1",
     marginTop: 6,
     lineHeight: 20,
   },
-  progressWrap: { marginTop: 14 },
+  progressWrap: { marginTop: 16 },
   progressBarBg: {
     height: 8,
-    backgroundColor: "#CBD5E1",
+    backgroundColor: "rgba(255,255,255,0.16)",
     borderRadius: 999,
     overflow: "hidden",
   },
   progressBarFill: {
     height: "100%",
-    backgroundColor: "#2563EB",
+    backgroundColor: "#38BDF8",
     borderRadius: 999,
   },
   progressText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#1E293B",
-    marginTop: 6,
+    color: "#E2E8F0",
+    marginTop: 7,
   },
   sectionTitle: {
     fontSize: 17,
@@ -1180,9 +1175,9 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   criteriaCard: {
-    backgroundColor: "#F8FAFC",
-    borderRadius: 14,
-    padding: 14,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 18,
+    padding: 16,
     marginBottom: 10,
     borderWidth: 1,
     borderColor: "#E2E8F0",
@@ -1249,9 +1244,9 @@ const styles = StyleSheet.create({
   },
   criteriaBtnText: { fontSize: 12, fontWeight: "800", color: "#1D4ED8" },
   card: {
-    backgroundColor: "#F8FAFC",
-    borderRadius: 16,
-    padding: 16,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 20,
+    padding: 18,
     marginTop: 10,
     marginBottom: 16,
     borderWidth: 1,
@@ -1341,15 +1336,15 @@ const styles = StyleSheet.create({
   },
   statBox: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
-    borderRadius: 12,
+    backgroundColor: "rgba(255,255,255,0.08)",
+    borderRadius: 14,
     padding: 12,
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#D1FAE5",
+    borderColor: "rgba(255,255,255,0.12)",
   },
-  statValue: { fontSize: 18, fontWeight: "900", color: "#0F172A" },
-  statLabel: { fontSize: 11, fontWeight: "700", color: "#475569", marginTop: 2 },
+  statValue: { fontSize: 18, fontWeight: "900", color: "#FFFFFF" },
+  statLabel: { fontSize: 11, fontWeight: "700", color: "#94A3B8", marginTop: 2 },
   courseRow: {
     flexDirection: "row",
     alignItems: "center",

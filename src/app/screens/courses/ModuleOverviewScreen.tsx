@@ -8,7 +8,9 @@ import {
   Modal,
   Pressable,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import BackButton from "../../components/common/BackButton";
 
 type Props = {
   route: any;
@@ -19,43 +21,48 @@ const ModuleOverviewScreen: React.FC<Props> = ({ route, navigation }) => {
   const insets = useSafeAreaInsets();
   const { module, course } = route.params;
   const [showModeModal, setShowModeModal] = useState(false);
+
   const startMode = (mode: "TEXT" | "VIDEO") => {
     setShowModeModal(false);
-
     navigation.navigate(
       mode === "TEXT" ? "LessonPlayerScreen" : "LessonVideoMode",
-      { module, course },
+      { module, course }
     );
   };
 
   return (
     <View style={styles.container}>
-      {/* HEADER */}
+      {/* DARK NAVY HEADER */}
       <View
         style={[
           styles.header,
-          {
-            backgroundColor: course.color,
-            paddingTop: Math.max(insets.top, 20) + 36,
-          },
+          { paddingTop: Math.max(insets.top, 20) + 28 },
         ]}
       >
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Text style={styles.backText}>← Back</Text>
-        </TouchableOpacity>
+        <View style={styles.headerTopRow}>
+          <BackButton variant="dark" onPress={() => navigation.goBack()} />
+          <Text style={styles.headerMeta}>
+            {course.title} · {module.topics?.length || 0} Topics
+          </Text>
+        </View>
 
         <Text style={styles.courseTitle}>{module.title}</Text>
-        <Text style={styles.courseSubtitle}>Module Overview</Text>
+        <Text style={styles.courseSubtitle}>
+          {module.summary || "Review all lesson topics before choosing Text or Video mode."}
+        </Text>
       </View>
 
       {/* MODULE TOPICS */}
       <FlatList
         data={module.topics}
-        keyExtractor={(item, index) => index.toString()}
+        keyExtractor={(_, index) => index.toString()}
         contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
         renderItem={({ item, index }) => (
           <View style={styles.topicCard}>
-            <Text style={styles.topicIndex}>{index + 1}</Text>
+            <View style={styles.topicIndexBox}>
+              <Text style={styles.topicIndex}>{index + 1}</Text>
+            </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.topicText}>{item.title}</Text>
               <Text style={styles.topicDescription}>{item.description}</Text>
@@ -65,14 +72,22 @@ const ModuleOverviewScreen: React.FC<Props> = ({ route, navigation }) => {
       />
 
       {/* START MODULE BUTTON */}
-      <View style={styles.bottomCTA}>
+      <View
+        style={[
+          styles.bottomCTA,
+          { paddingBottom: Math.max(insets.bottom, 18) },
+        ]}
+      >
         <TouchableOpacity
-          style={[styles.primaryButton, { backgroundColor: "#2563EB" }]}
+          activeOpacity={0.88}
+          style={styles.primaryButton}
           onPress={() => setShowModeModal(true)}
         >
           <Text style={styles.primaryButtonText}>Start Module</Text>
+          <Ionicons name="arrow-forward" size={17} color="#FFFFFF" />
         </TouchableOpacity>
       </View>
+
       {/* MODE SELECT MODAL */}
       <Modal
         animationType="slide"
@@ -86,28 +101,41 @@ const ModuleOverviewScreen: React.FC<Props> = ({ route, navigation }) => {
         />
 
         <View style={styles.modalSheet}>
-          <Text style={styles.modalTitle}>Select Mode</Text>
+          <View style={styles.sheetHandle} />
+          <Text style={styles.modalTitle}>Choose Learning Mode</Text>
 
           <TouchableOpacity
             style={styles.modeBtn}
-            activeOpacity={0.7}
+            activeOpacity={0.82}
             onPress={() => startMode("TEXT")}
           >
-            <Text style={styles.modeBtnTitle}>📖 Text Mode</Text>
-            <Text style={styles.modeBtnDesc}>
-              Read through lessons at your own pace
-            </Text>
+            <View style={[styles.modeIconBox, { backgroundColor: "#EFF6FF" }]}>
+              <Ionicons name="book-outline" size={22} color="#2563EB" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.modeBtnTitle}>Text & Practical Mode</Text>
+              <Text style={styles.modeBtnDesc}>
+                Read structured lessons, key takeaways, and hands-on tasks
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
           </TouchableOpacity>
 
           <TouchableOpacity
             style={styles.modeBtn}
-            activeOpacity={0.7}
+            activeOpacity={0.82}
             onPress={() => startMode("VIDEO")}
           >
-            <Text style={styles.modeBtnTitle}> 🎬 Video Mode</Text>
-            <Text style={styles.modeBtnDesc}>
-              Watch and learn through guided video lessons
-            </Text>
+            <View style={[styles.modeIconBox, { backgroundColor: "#F5F3FF" }]}>
+              <Ionicons name="play-circle-outline" size={22} color="#7C3AED" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.modeBtnTitle}>Guided Video Mode</Text>
+              <Text style={styles.modeBtnDesc}>
+                Watch curated topic walkthrough videos step by step
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
           </TouchableOpacity>
         </View>
       </Modal>
@@ -119,284 +147,116 @@ export default ModuleOverviewScreen;
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#F8FAFC" },
-
   header: {
-    padding: 24,
-    paddingTop: 60,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
+    backgroundColor: "#0F172A",
+    paddingHorizontal: 20,
+    paddingBottom: 22,
+    borderBottomLeftRadius: 26,
+    borderBottomRightRadius: 26,
   },
-
-  backText: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#0F172A",
-    marginBottom: 12,
+  headerTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 14,
   },
-
-  courseTitle: {
-    fontSize: 26,
-    fontWeight: "800",
-    color: "#0F172A",
-  },
-
+  headerMeta: { fontSize: 12, fontWeight: "700", color: "#93C5FD" },
+  courseTitle: { fontSize: 23, fontWeight: "900", color: "#FFFFFF" },
   courseSubtitle: {
-    fontSize: 14,
-    color: "#334155",
-    marginTop: 4,
+    fontSize: 13.5,
+    color: "#CBD5E1",
+    marginTop: 6,
+    lineHeight: 19,
   },
-
-  listContent: {
-    padding: 20,
-    paddingBottom: 140,
-  },
-
+  listContent: { padding: 16, paddingBottom: 120 },
   topicCard: {
     flexDirection: "row",
     alignItems: "flex-start",
-    backgroundColor: "#fff",
+    backgroundColor: "#FFFFFF",
     padding: 16,
-    borderRadius: 14,
+    borderRadius: 18,
     marginBottom: 12,
     borderWidth: 1,
     borderColor: "#E2E8F0",
+    gap: 12,
   },
-
-  topicIndex: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: "#2563EB",
+  topicIndexBox: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    backgroundColor: "#EFF6FF",
     alignItems: "center",
     justifyContent: "center",
-    color: "#fff",
-    fontWeight: "700",
-    textAlign: "center",
-    marginRight: 12,
-    lineHeight: 32,
   },
-
-  topicText: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#0F172A",
-  },
-
+  topicIndex: { color: "#2563EB", fontWeight: "900", fontSize: 14 },
+  topicText: { fontSize: 15.5, fontWeight: "800", color: "#0F172A" },
   topicDescription: {
-    fontSize: 14,
-    color: "#334155",
+    fontSize: 13.5,
+    color: "#64748B",
     marginTop: 4,
+    lineHeight: 19,
   },
-
   bottomCTA: {
     position: "absolute",
     bottom: 0,
     left: 0,
     right: 0,
-    padding: 20,
-    backgroundColor: "#fff",
+    paddingHorizontal: 20,
+    paddingTop: 14,
+    backgroundColor: "#FFFFFF",
     borderTopWidth: 1,
     borderTopColor: "#E2E8F0",
   },
-
-  primaryButton: { padding: 16, borderRadius: 12, alignItems: "center" },
-  primaryButtonText: { color: "#fff", fontWeight: "700", fontSize: 16 },
-
-  // modal styles
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.4)",
+  primaryButton: {
+    backgroundColor: "#2563EB",
+    paddingVertical: 15,
+    borderRadius: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
   },
-
+  primaryButtonText: { color: "#FFFFFF", fontWeight: "800", fontSize: 15.5 },
+  modalOverlay: { flex: 1, backgroundColor: "rgba(15, 23, 42, 0.5)" },
   modalSheet: {
     backgroundColor: "#FFFFFF",
     padding: 20,
+    paddingBottom: 28,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
   },
-
+  sheetHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: "#CBD5E1",
+    alignSelf: "center",
+    marginBottom: 14,
+  },
   modalTitle: {
     fontSize: 18,
     fontWeight: "900",
-    marginBottom: 16,
+    marginBottom: 14,
     color: "#0F172A",
   },
-
   modeBtn: {
-    backgroundColor: "#F1F5F9",
-    padding: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: "#F8FAFC",
+    padding: 15,
     borderRadius: 16,
-    marginBottom: 12,
-    cursor: "pointer",
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
   },
-
-  modeBtnTitle: {
-    fontSize: 16,
-    fontWeight: "900",
-    color: "#0F172A",
+  modeIconBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
   },
-
-  modeBtnDesc: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: "#475569",
-    marginTop: 4,
-  },
+  modeBtnTitle: { fontSize: 15, fontWeight: "800", color: "#0F172A" },
+  modeBtnDesc: { fontSize: 12.5, color: "#64748B", marginTop: 2, lineHeight: 17 },
 });
-
-// import React, { useState } from "react";
-// import {
-//   View,
-//   Text,
-//   StyleSheet,
-//   TouchableOpacity,
-//   FlatList,
-// } from "react-native";
-
-// type Props = {
-//   route: any;
-//   navigation: any;
-// };
-
-// const ModuleOverviewScreen: React.FC<Props> = ({ route, navigation }) => {
-//   const { module, course } = route.params;
-//   const [showModeModal, setShowModeModal] = useState(false);
-//   const startMode = (mode: "TEXT" | "VIDEO") => {
-//     setShowModeModal(false);
-
-//     navigation.navigate(
-//       mode === "TEXT" ? "ChallengeTextMode" : "ChallengeVideoMode",
-//       { challenge },
-//     );
-//   };
-
-//   return (
-//     <View style={styles.container}>
-//       {/* HEADER */}
-//       <View style={[styles.header, { backgroundColor: course.color }]}>
-//         <TouchableOpacity onPress={() => navigation.goBack()}>
-//           <Text style={styles.backText}>← Back</Text>
-//         </TouchableOpacity>
-
-//         <Text style={styles.courseTitle}>{module.title}</Text>
-//         <Text style={styles.courseSubtitle}>Module Overview</Text>
-//       </View>
-
-//       {/* MODULE TOPICS */}
-//       <FlatList
-//         data={module.topics}
-//         keyExtractor={(item, index) => index.toString()}
-//         contentContainerStyle={styles.listContent}
-//         renderItem={({ item, index }) => (
-//           <View style={styles.topicCard}>
-//             <Text style={styles.topicIndex}>{index + 1}</Text>
-//             <View style={{ flex: 1 }}>
-//               <Text style={styles.topicText}>{item.title}</Text>
-//               {/* <Text style={styles.topicDescription}>{item.description}</Text> */}
-//             </View>
-//           </View>
-//         )}
-//       />
-
-//       {/* START MODULE BUTTON */}
-//       <View style={styles.bottomCTA}>
-//         <TouchableOpacity
-//           style={[styles.primaryButton, { backgroundColor: "#2563EB" }]}
-//           onPress={() =>
-//             navigation.navigate("LessonPlayerScreen", { module, course })
-//           }
-//         >
-//           <Text style={styles.primaryButtonText}>Start Module</Text>
-//         </TouchableOpacity>
-//       </View>
-//     </View>
-//   );
-// };
-
-// export default ModuleOverviewScreen;
-
-// const styles = StyleSheet.create({
-//   container: { flex: 1, backgroundColor: "#F8FAFC" },
-
-//   header: {
-//     padding: 24,
-//     paddingTop: 60,
-//     borderBottomLeftRadius: 24,
-//     borderBottomRightRadius: 24,
-//   },
-
-//   backText: {
-//     fontSize: 14,
-//     fontWeight: "600",
-//     color: "#0F172A",
-//     marginBottom: 12,
-//   },
-
-//   courseTitle: {
-//     fontSize: 26,
-//     fontWeight: "800",
-//     color: "#0F172A",
-//   },
-
-//   courseSubtitle: {
-//     fontSize: 14,
-//     color: "#334155",
-//     marginTop: 4,
-//   },
-
-//   listContent: {
-//     padding: 20,
-//     paddingBottom: 140,
-//   },
-
-//   topicCard: {
-//     flexDirection: "row",
-//     alignItems: "flex-start",
-//     backgroundColor: "#fff",
-//     padding: 16,
-//     borderRadius: 14,
-//     marginBottom: 12,
-//     borderWidth: 1,
-//     borderColor: "#E2E8F0",
-//   },
-
-//   topicIndex: {
-//     width: 32,
-//     height: 32,
-//     borderRadius: 16,
-//     backgroundColor: "#2563EB",
-//     alignItems: "center",
-//     justifyContent: "center",
-//     color: "#fff",
-//     fontWeight: "700",
-//     textAlign: "center",
-//     marginRight: 12,
-//     lineHeight: 32,
-//   },
-
-//   topicText: {
-//     fontSize: 16,
-//     fontWeight: "700",
-//     color: "#0F172A",
-//   },
-
-//   topicDescription: {
-//     fontSize: 14,
-//     color: "#334155",
-//     marginTop: 4,
-//   },
-
-//   bottomCTA: {
-//     position: "absolute",
-//     bottom: 0,
-//     left: 0,
-//     right: 0,
-//     padding: 20,
-//     backgroundColor: "#fff",
-//     borderTopWidth: 1,
-//     borderTopColor: "#E2E8F0",
-//   },
-
-//   primaryButton: { padding: 16, borderRadius: 12, alignItems: "center" },
-//   primaryButtonText: { color: "#fff", fontWeight: "700", fontSize: 16 },
-// });

@@ -8,6 +8,7 @@ import {
   Modal,
   Pressable,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { useSelector } from "react-redux";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { RootState } from "../redux/store";
@@ -18,6 +19,7 @@ import {
 } from "../utils/Constants/careerPathways";
 import { CareerStageId } from "../utils/TypesAndInterface/TypesAndInterface";
 import { requireAuthAccess } from "../utils/notificationService";
+import BackButton from "../components/common/BackButton";
 
 type Props = {
   route: any;
@@ -42,7 +44,13 @@ const CourseDescriptionScreen: React.FC<Props> = ({ route, navigation }) => {
     (user?.purchasedCourses || []).includes(course.id);
 
   const handlePrimaryPress = () => {
-    if (!requireAuthAccess(navigation, Boolean(user?.isLoggedIn), `the "${course.title}" course`)) {
+    if (
+      !requireAuthAccess(
+        navigation,
+        Boolean(user?.isLoggedIn),
+        `the "${course.title}" course`
+      )
+    ) {
       return;
     }
 
@@ -66,35 +74,21 @@ const CourseDescriptionScreen: React.FC<Props> = ({ route, navigation }) => {
 
   return (
     <View style={styles.wrapper}>
-      {/* HEADER */}
+      {/* DARK NAVY HERO HEADER MATCHING HOME DESIGN */}
       <View
         style={[
           styles.header,
-          {
-            backgroundColor: course.color || "#EEF2FF",
-            paddingTop: Math.max(insets.top, 20) + 36,
-          },
+          { paddingTop: Math.max(insets.top, 20) + 28 },
         ]}
       >
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}
-        >
-          <Text style={styles.backArrow}>← Back</Text>
-        </TouchableOpacity>
+        <View style={styles.headerTopRow}>
+          <BackButton variant="dark" onPress={() => navigation.goBack()} />
+          <Text style={styles.headerMetaText}>
+            {course.level} · {isPaid ? `$${course.price.toFixed(2)}` : "Free"}
+          </Text>
+        </View>
 
         <Text style={styles.title}>{course.title}</Text>
-
-        <View style={styles.badgeRow}>
-          <View style={styles.levelBadge}>
-            <Text style={styles.levelText}>{course.level}</Text>
-          </View>
-          <View style={styles.priceBadge}>
-            <Text style={styles.priceText}>
-              {isPaid ? `$${course.price.toFixed(2)}` : "Free"}
-            </Text>
-          </View>
-        </View>
 
         {course.instructorName ? (
           <Text style={styles.instructorText}>
@@ -103,34 +97,43 @@ const CourseDescriptionScreen: React.FC<Props> = ({ route, navigation }) => {
         ) : null}
 
         <Text style={styles.description}>{course.description}</Text>
+
+        <View style={styles.heroStatsRow}>
+          <View style={styles.heroStatItem}>
+            <Text style={styles.heroStatVal}>{course.modules.length}</Text>
+            <Text style={styles.heroStatLabel}>Modules</Text>
+          </View>
+          <View style={styles.heroStatDivider} />
+          <View style={styles.heroStatItem}>
+            <Text style={styles.heroStatVal}>{course.estimatedTime}</Text>
+            <Text style={styles.heroStatLabel}>Duration</Text>
+          </View>
+          <View style={styles.heroStatDivider} />
+          <View style={styles.heroStatItem}>
+            <Text style={styles.heroStatVal}>{course.level}</Text>
+            <Text style={styles.heroStatLabel}>Level</Text>
+          </View>
+        </View>
       </View>
 
       {/* SCROLLABLE CONTENT */}
       <ScrollView
         style={styles.container}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 120 }}
+        contentContainerStyle={styles.scrollContent}
       >
-        <View style={styles.section}>
+        {/* OVERVIEW CARD */}
+        <View style={styles.card}>
           <Text style={styles.sectionTitle}>Course Overview</Text>
           <Text style={styles.text}>{course.intro}</Text>
         </View>
 
-        <View style={styles.metaRow}>
-          <View style={styles.metaBox}>
-            <Text style={styles.metaLabel}>Estimated Time</Text>
-            <Text style={styles.metaValue}>{course.estimatedTime}</Text>
-          </View>
-
-          <View style={styles.metaBox}>
-            <Text style={styles.metaLabel}>Modules</Text>
-            <Text style={styles.metaValue}>{course.modules.length}</Text>
-          </View>
-        </View>
-
-        {(course.careerTrack || course.targetCareerStage || course.skillsTaught?.length) && (
+        {/* PATHWAY FIT CARD */}
+        {(course.careerTrack ||
+          course.targetCareerStage ||
+          course.skillsTaught?.length) && (
           <View style={styles.pathwayFitCard}>
-            <Text style={styles.pathwayFitLabel}>CAREER PATHWAY FIT</Text>
+            <Text style={styles.pathwayFitLabel}>Career Pathway Alignment</Text>
             <Text style={styles.pathwayFitTitle}>
               {course.careerTrack
                 ? getCareerTrack(course.careerTrack).name
@@ -140,17 +143,20 @@ const CourseDescriptionScreen: React.FC<Props> = ({ route, navigation }) => {
                 : ""}
             </Text>
             {course.skillsTaught?.length > 0 && (
-              <View style={styles.skillTagRow}>
-                {course.skillsTaught.map((sk: string, idx: number) => (
-                  <View key={idx} style={styles.skillTag}>
-                    <Text style={styles.skillTagText}>{sk}</Text>
-                  </View>
-                ))}
-              </View>
+              <Text style={styles.skillsText}>
+                Skills: {course.skillsTaught.join(" · ")}
+              </Text>
             )}
             <TouchableOpacity
+              style={styles.pathwayLinkRow}
               onPress={() => {
-                if (!requireAuthAccess(navigation, Boolean(user?.isLoggedIn), "your Career Pathway")) {
+                if (
+                  !requireAuthAccess(
+                    navigation,
+                    Boolean(user?.isLoggedIn),
+                    "your Career Pathway"
+                  )
+                ) {
                   return;
                 }
                 navigation.navigate("PathwayScreen", {
@@ -159,47 +165,68 @@ const CourseDescriptionScreen: React.FC<Props> = ({ route, navigation }) => {
               }}
             >
               <Text style={styles.viewPathwayLink}>
-                View on 3-Year Career Pathway →
+                View on 3-Year Career Pathway
               </Text>
+              <Ionicons name="arrow-forward" size={14} color="#2563EB" />
             </TouchableOpacity>
           </View>
         )}
 
-        <View style={styles.section}>
+        {/* OUTCOMES CARD */}
+        <View style={styles.card}>
           <Text style={styles.sectionTitle}>What You’ll Learn</Text>
           {course.outcomes.map((item: string, index: number) => (
-            <Text key={index} style={styles.listItem}>
-              • {item}
-            </Text>
-          ))}
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Course Modules</Text>
-          {course.modules.map((module: any) => (
-            <View key={module.id} style={styles.moduleCard}>
-              <Text style={styles.moduleTitle}>{module.title}</Text>
-              <Text style={styles.moduleSummary}>{module.summary}</Text>
+            <View key={index} style={styles.outcomeRow}>
+              <Ionicons
+                name="checkmark-circle"
+                size={17}
+                color="#2563EB"
+                style={{ marginTop: 2 }}
+              />
+              <Text style={styles.listItem}>{item}</Text>
             </View>
           ))}
         </View>
+
+        {/* SYLLABUS / MODULES */}
+        <Text style={styles.standaloneHeading}>
+          Course Curriculum ({course.modules.length} Modules)
+        </Text>
+        {course.modules.map((module: any, idx: number) => (
+          <View key={module.id} style={styles.moduleCard}>
+            <View style={styles.moduleIndexBox}>
+              <Text style={styles.moduleIndexText}>{idx + 1}</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.moduleTitle}>{module.title}</Text>
+              <Text style={styles.moduleSummary}>{module.summary}</Text>
+            </View>
+          </View>
+        ))}
       </ScrollView>
 
       {/* FIXED BOTTOM CTA */}
-      <View style={styles.bottomCTA}>
+      <View
+        style={[
+          styles.bottomCTA,
+          { paddingBottom: Math.max(insets.bottom, 18) },
+        ]}
+      >
         <TouchableOpacity
+          activeOpacity={0.88}
           style={styles.primaryButton}
           onPress={handlePrimaryPress}
         >
           <Text style={styles.primaryButtonText}>
             {!user?.isLoggedIn
               ? isPaid
-                ? `Sign In to Enroll — $${course.price.toFixed(2)}`
+                ? `Sign In to Enroll · $${course.price.toFixed(2)}`
                 : "Sign In to Start Course"
               : isPurchased
               ? "Start Course"
-              : `Buy & Enroll — $${course.price.toFixed(2)}`}
+              : `Buy & Enroll · $${course.price.toFixed(2)}`}
           </Text>
+          <Ionicons name="arrow-forward" size={17} color="#FFFFFF" />
         </TouchableOpacity>
       </View>
 
@@ -253,82 +280,169 @@ const CourseDescriptionScreen: React.FC<Props> = ({ route, navigation }) => {
 export default CourseDescriptionScreen;
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#fff" },
+  wrapper: { flex: 1, backgroundColor: "#F8FAFC" },
   header: {
-    padding: 24,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
-    paddingTop: 60,
+    backgroundColor: "#0F172A",
+    paddingHorizontal: 20,
+    paddingBottom: 22,
+    borderBottomLeftRadius: 26,
+    borderBottomRightRadius: 26,
   },
-  title: { fontSize: 28, fontWeight: "700", color: "#0F172A" },
-  badgeRow: { flexDirection: "row", gap: 8, marginVertical: 10 },
-  levelBadge: {
-    backgroundColor: "#111827",
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  levelText: { color: "#fff", fontSize: 12, fontWeight: "600" },
-  priceBadge: {
-    backgroundColor: "#2563EB",
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  priceText: { color: "#fff", fontSize: 12, fontWeight: "700" },
-  instructorText: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: "#1E293B",
-    marginTop: 2,
-  },
-  description: { fontSize: 16, color: "#334155", marginTop: 8 },
-  section: { padding: 20 },
-  sectionTitle: { fontSize: 20, fontWeight: "700", marginBottom: 10 },
-  text: { fontSize: 15, color: "#475569", lineHeight: 22 },
-  metaRow: {
+  headerTopRow: {
     flexDirection: "row",
-    justifyContent: "space-around",
-    paddingVertical: 10,
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 16,
   },
-  metaBox: { alignItems: "center" },
-  metaLabel: { fontSize: 13, color: "#64748B" },
-  metaValue: { fontSize: 16, fontWeight: "700" },
-  listItem: { fontSize: 15, marginBottom: 6, color: "#334155" },
+  headerMetaText: {
+    fontSize: 12.5,
+    fontWeight: "700",
+    color: "#93C5FD",
+  },
+  title: { fontSize: 25, fontWeight: "900", color: "#FFFFFF" },
+  instructorText: {
+    fontSize: 12.5,
+    fontWeight: "700",
+    color: "#93C5FD",
+    marginTop: 4,
+  },
+  description: {
+    fontSize: 14,
+    color: "#CBD5E1",
+    lineHeight: 20,
+    marginTop: 8,
+  },
+  heroStatsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 16,
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(148, 163, 184, 0.22)",
+  },
+  heroStatItem: { flex: 1 },
+  heroStatVal: { fontSize: 15, fontWeight: "900", color: "#FFFFFF" },
+  heroStatLabel: { fontSize: 11, color: "#94A3B8", marginTop: 2 },
+  heroStatDivider: {
+    width: 1,
+    height: 24,
+    backgroundColor: "rgba(148, 163, 184, 0.24)",
+    marginHorizontal: 10,
+  },
+  container: { flex: 1 },
+  scrollContent: { padding: 16, paddingBottom: 120 },
+  card: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 18,
+    padding: 18,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+  },
+  sectionTitle: {
+    fontSize: 17,
+    fontWeight: "900",
+    color: "#0F172A",
+    marginBottom: 8,
+  },
+  standaloneHeading: {
+    fontSize: 17,
+    fontWeight: "900",
+    color: "#0F172A",
+    marginTop: 4,
+    marginBottom: 12,
+  },
+  text: { fontSize: 14, color: "#475569", lineHeight: 21 },
+  pathwayFitCard: {
+    backgroundColor: "#EFF6FF",
+    borderRadius: 18,
+    padding: 16,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: "#BFDBFE",
+  },
+  pathwayFitLabel: {
+    fontSize: 12,
+    fontWeight: "800",
+    color: "#2563EB",
+  },
+  pathwayFitTitle: {
+    fontSize: 15.5,
+    fontWeight: "900",
+    color: "#0F172A",
+    marginTop: 4,
+  },
+  skillsText: {
+    fontSize: 12.5,
+    color: "#334155",
+    lineHeight: 18,
+    marginTop: 6,
+  },
+  pathwayLinkRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 10,
+  },
+  viewPathwayLink: {
+    fontSize: 13,
+    fontWeight: "800",
+    color: "#2563EB",
+  },
+  outcomeRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+    marginBottom: 8,
+  },
+  listItem: { flex: 1, fontSize: 14, color: "#334155", lineHeight: 20 },
   moduleCard: {
-    backgroundColor: "#F8FAFC",
-    padding: 14,
-    borderRadius: 12,
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 12,
+    backgroundColor: "#FFFFFF",
+    padding: 15,
+    borderRadius: 16,
     marginBottom: 10,
     borderWidth: 1,
     borderColor: "#E2E8F0",
   },
-  moduleTitle: { fontWeight: "700", fontSize: 16 },
-  moduleSummary: { fontSize: 14, color: "#64748B", marginTop: 4 },
-  primaryButton: {
-    backgroundColor: "#2563EB",
-    padding: 16,
-    borderRadius: 12,
+  moduleIndexBox: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: "#EFF6FF",
     alignItems: "center",
-    marginBottom: 10,
+    justifyContent: "center",
   },
-  primaryButtonText: { color: "#fff", fontWeight: "700", fontSize: 16 },
-  secondaryButton: { padding: 10, alignItems: "center" },
-  secondaryButtonText: { color: "#2563EB", fontWeight: "600" },
-  wrapper: { flex: 1, backgroundColor: "#fff" },
-  backButton: { marginBottom: 16 },
-  backArrow: { fontSize: 16, fontWeight: "700", color: "#0F172A" },
+  moduleIndexText: { fontSize: 13, fontWeight: "900", color: "#2563EB" },
+  moduleTitle: { fontWeight: "800", fontSize: 15, color: "#0F172A" },
+  moduleSummary: { fontSize: 13, color: "#64748B", marginTop: 3, lineHeight: 18 },
   bottomCTA: {
     position: "absolute",
     bottom: 0,
     left: 0,
     right: 0,
-    padding: 20,
-    backgroundColor: "#fff",
+    paddingHorizontal: 20,
+    paddingTop: 14,
+    backgroundColor: "#FFFFFF",
     borderTopWidth: 1,
     borderTopColor: "#E2E8F0",
   },
-  modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)" },
+  primaryButton: {
+    backgroundColor: "#2563EB",
+    paddingVertical: 15,
+    paddingHorizontal: 16,
+    borderRadius: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  primaryButtonText: { color: "#FFFFFF", fontWeight: "800", fontSize: 15.5 },
+  secondaryButton: { padding: 12, alignItems: "center", marginTop: 4 },
+  secondaryButtonText: { color: "#2563EB", fontWeight: "700", fontSize: 14 },
+  modalOverlay: { flex: 1, backgroundColor: "rgba(15, 23, 42, 0.5)" },
   modalSheet: {
     backgroundColor: "#FFFFFF",
     padding: 22,
@@ -336,59 +450,28 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 24,
   },
   modalTitle: { fontSize: 18, fontWeight: "900", color: "#0F172A" },
-  modalCourse: { fontSize: 16, fontWeight: "800", color: "#2563EB", marginTop: 8 },
-  modalMeta: { fontSize: 13, color: "#475569", marginTop: 4, marginBottom: 16 },
+  modalCourse: {
+    fontSize: 16,
+    fontWeight: "800",
+    color: "#2563EB",
+    marginTop: 8,
+  },
+  modalMeta: {
+    fontSize: 13,
+    color: "#64748B",
+    marginTop: 4,
+    marginBottom: 16,
+  },
   modalPriceRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     backgroundColor: "#F8FAFC",
     padding: 14,
-    borderRadius: 12,
+    borderRadius: 14,
     marginBottom: 16,
     borderWidth: 1,
     borderColor: "#E2E8F0",
   },
   modalPriceLabel: { fontSize: 14, fontWeight: "700", color: "#334155" },
   modalPriceVal: { fontSize: 18, fontWeight: "900", color: "#0F172A" },
-  pathwayFitCard: {
-    backgroundColor: "#EFF6FF",
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 22,
-    borderWidth: 1,
-    borderColor: "#BFDBFE",
-  },
-  pathwayFitLabel: {
-    fontSize: 10,
-    fontWeight: "900",
-    color: "#2563EB",
-    letterSpacing: 0.6,
-  },
-  pathwayFitTitle: {
-    fontSize: 14,
-    fontWeight: "800",
-    color: "#0F172A",
-    marginTop: 4,
-  },
-  skillTagRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6,
-    marginTop: 10,
-  },
-  skillTag: {
-    backgroundColor: "#FFFFFF",
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#CBD5E1",
-  },
-  skillTagText: { fontSize: 11, fontWeight: "700", color: "#1E293B" },
-  viewPathwayLink: {
-    marginTop: 10,
-    fontSize: 12,
-    fontWeight: "800",
-    color: "#1D4ED8",
-  },
 });

@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   StyleSheet,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
 import { useSelector } from "react-redux";
@@ -22,6 +23,7 @@ import {
   CAREER_TRACKS,
   STAGE_LABELS,
 } from "../utils/Constants/careerPathways";
+import BackButton from "../components/common/BackButton";
 
 const COLOR_PRESETS = ["#EEF2FF", "#DBEAFE", "#DCFCE7", "#FEF3C7", "#FCE7F3"];
 const LEVEL_PRESETS = ["Beginner", "Intermediate", "Advanced"];
@@ -59,34 +61,39 @@ const CreateCoursePage: React.FC<any> = ({ navigation }) => {
   if (!isMentor) {
     return (
       <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          style={styles.backButton}
-        >
-          <Text style={styles.backArrow}>← Back</Text>
-        </TouchableOpacity>
+        <View style={styles.topBar}>
+          <BackButton onPress={() => navigation.goBack()} />
+          <Text style={styles.topBarTitle}>Mentor Studio</Text>
+          <View style={{ width: 40 }} />
+        </View>
 
-        <View style={styles.guardCard}>
-          <Text style={styles.guardTitle}>Mentors Only</Text>
-          <Text style={styles.guardDesc}>
-            {user?.isLoggedIn
-              ? "Your account is currently a Member account. Members can learn and take courses, while verified Mentors can create and sell courses."
-              : "Please sign in and qualify as a Mentor to create and sell courses."}
-          </Text>
-          <TouchableOpacity
-            style={styles.createBtn}
-            onPress={() =>
-              navigation.navigate(
-                user?.isLoggedIn ? "BecomeMentorScreen" : "LoginScreen"
-              )
-            }
-          >
-            <Text style={styles.createBtnText}>
+        <View style={styles.guardWrapper}>
+          <View style={styles.guardCard}>
+            <View style={styles.guardIconCircle}>
+              <Ionicons name="school-outline" size={30} color="#2563EB" />
+            </View>
+            <Text style={styles.guardTitle}>Verified Mentors Only</Text>
+            <Text style={styles.guardDesc}>
               {user?.isLoggedIn
-                ? "View Mentor Criteria →"
-                : "Sign In / Sign Up →"}
+                ? "Your account is currently a Member account. Members can learn and take courses, while verified Mentors can create and sell courses."
+                : "Please sign in and qualify as a Mentor to create and sell courses."}
             </Text>
-          </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.createBtn}
+              onPress={() =>
+                navigation.navigate(
+                  user?.isLoggedIn ? "BecomeMentorScreen" : "LoginScreen"
+                )
+              }
+            >
+              <Text style={styles.createBtnText}>
+                {user?.isLoggedIn
+                  ? "View Mentor Criteria"
+                  : "Sign In / Sign Up"}
+              </Text>
+              <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />
+            </TouchableOpacity>
+          </View>
         </View>
       </SafeAreaView>
     );
@@ -225,229 +232,258 @@ const CreateCoursePage: React.FC<any> = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 80 }}>
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          style={styles.backButton}
-        >
-          <Text style={styles.backArrow}>← Back</Text>
-        </TouchableOpacity>
+      <View style={styles.topBar}>
+        <BackButton onPress={() => navigation.goBack()} />
+        <Text style={styles.topBarTitle}>Mentor Studio</Text>
+        <View style={{ width: 40 }} />
+      </View>
 
-        <Text style={styles.header}>Create & Sell Course</Text>
-
-        <Text style={styles.label}>Course Title</Text>
-        <TextInput
-          value={title}
-          onChangeText={setTitle}
-          placeholder="e.g., Full-Stack React Native"
-          style={styles.input}
-        />
-
-        <Text style={styles.label}>Short Description</Text>
-        <TextInput
-          value={description}
-          onChangeText={setDescription}
-          placeholder="What students will build and learn"
-          multiline
-          style={[styles.input, { height: 72 }]}
-        />
-
-        <Text style={styles.label}>Course Overview</Text>
-        <TextInput
-          value={intro}
-          onChangeText={setIntro}
-          placeholder="Detailed overview shown on course description page"
-          multiline
-          style={[styles.input, { height: 80 }]}
-        />
-
-        <Text style={styles.label}>Level</Text>
-        <View style={styles.chipRow}>
-          {LEVEL_PRESETS.map((lvl) => (
-            <TouchableOpacity
-              key={lvl}
-              style={[styles.chip, level === lvl && styles.chipActive]}
-              onPress={() => setLevel(lvl)}
-            >
-              <Text
-                style={[styles.chipText, level === lvl && styles.chipTextActive]}
-              >
-                {lvl}
-              </Text>
-            </TouchableOpacity>
-          ))}
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.heroCard}>
+          <Text style={styles.heroEyebrow}>Course Publisher · 85% Revenue Share</Text>
+          <Text style={styles.heroTitle}>Create & Sell Course</Text>
+          <Text style={styles.heroSub}>
+            Design structured modules that map directly into Members’ 3-Year Career Pathways.
+          </Text>
         </View>
 
-        <Text style={styles.label}>Career Pathway Track</Text>
-        <View style={styles.chipRow}>
-          {CAREER_TRACKS.map((track) => (
-            <TouchableOpacity
-              key={track.id}
-              style={[
-                styles.chip,
-                careerTrack === track.id && styles.chipActive,
-              ]}
-              onPress={() => setCareerTrack(track.id)}
-            >
-              <Text
+        <View style={styles.sectionCard}>
+          <Text style={styles.sectionHeading}>Course Details</Text>
+
+          <Text style={styles.label}>Course Title</Text>
+          <TextInput
+            value={title}
+            onChangeText={setTitle}
+            placeholder="e.g., Full-Stack React Native"
+            placeholderTextColor="#94A3B8"
+            style={styles.input}
+          />
+
+          <Text style={styles.label}>Short Description</Text>
+          <TextInput
+            value={description}
+            onChangeText={setDescription}
+            placeholder="What students will build and learn"
+            placeholderTextColor="#94A3B8"
+            multiline
+            style={[styles.input, { height: 72 }]}
+          />
+
+          <Text style={styles.label}>Course Overview</Text>
+          <TextInput
+            value={intro}
+            onChangeText={setIntro}
+            placeholder="Detailed overview shown on course description page"
+            placeholderTextColor="#94A3B8"
+            multiline
+            style={[styles.input, { height: 80 }]}
+          />
+
+          <Text style={styles.label}>Level</Text>
+          <View style={styles.chipRow}>
+            {LEVEL_PRESETS.map((lvl) => (
+              <TouchableOpacity
+                key={lvl}
+                style={[styles.chip, level === lvl && styles.chipActive]}
+                onPress={() => setLevel(lvl)}
+              >
+                <Text
+                  style={[
+                    styles.chipText,
+                    level === lvl && styles.chipTextActive,
+                  ]}
+                >
+                  {lvl}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          <Text style={styles.label}>Career Pathway Track</Text>
+          <View style={styles.chipRow}>
+            {CAREER_TRACKS.map((track) => (
+              <TouchableOpacity
+                key={track.id}
                 style={[
-                  styles.chipText,
-                  careerTrack === track.id && styles.chipTextActive,
+                  styles.chip,
+                  careerTrack === track.id && styles.chipActive,
                 ]}
+                onPress={() => setCareerTrack(track.id)}
               >
-                {track.shortName}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+                <Text
+                  style={[
+                    styles.chipText,
+                    careerTrack === track.id && styles.chipTextActive,
+                  ]}
+                >
+                  {track.shortName}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
 
-        <Text style={styles.label}>Target Career Stage (Auto-Maps to Roadmaps)</Text>
-        <View style={styles.chipRow}>
-          {STAGE_OPTIONS.map((stg) => (
-            <TouchableOpacity
-              key={stg}
-              style={[
-                styles.chip,
-                targetCareerStage === stg && styles.chipActive,
-              ]}
-              onPress={() => setTargetCareerStage(stg)}
-            >
-              <Text
+          <Text style={styles.label}>Target Career Stage</Text>
+          <View style={styles.chipRow}>
+            {STAGE_OPTIONS.map((stg) => (
+              <TouchableOpacity
+                key={stg}
                 style={[
-                  styles.chipText,
-                  targetCareerStage === stg && styles.chipTextActive,
+                  styles.chip,
+                  targetCareerStage === stg && styles.chipActive,
                 ]}
+                onPress={() => setTargetCareerStage(stg)}
               >
-                {STAGE_LABELS[stg]}
+                <Text
+                  style={[
+                    styles.chipText,
+                    targetCareerStage === stg && styles.chipTextActive,
+                  ]}
+                >
+                  {STAGE_LABELS[stg]}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          <Text style={styles.label}>Skills Unlocked (comma-separated)</Text>
+          <TextInput
+            value={skillsTaughtText}
+            onChangeText={setSkillsTaughtText}
+            placeholder="e.g., React, TypeScript, State Architecture, Testing"
+            placeholderTextColor="#94A3B8"
+            style={styles.input}
+          />
+
+          <Text style={styles.label}>Card Accent Color</Text>
+          <View style={styles.chipRow}>
+            {COLOR_PRESETS.map((preset) => (
+              <TouchableOpacity
+                key={preset}
+                style={[
+                  styles.colorDot,
+                  { backgroundColor: preset },
+                  color === preset && styles.colorDotActive,
+                ]}
+                onPress={() => setColor(preset)}
+              />
+            ))}
+          </View>
+
+          <Text style={styles.label}>Pricing</Text>
+          <View style={styles.chipRow}>
+            <TouchableOpacity
+              style={[styles.chip, !isFree && styles.chipActive]}
+              onPress={() => setIsFree(false)}
+            >
+              <Text style={[styles.chipText, !isFree && styles.chipTextActive]}>
+                Paid Course (Sell)
               </Text>
             </TouchableOpacity>
-          ))}
-        </View>
-
-        <Text style={styles.label}>Skills Unlocked (comma-separated)</Text>
-        <TextInput
-          value={skillsTaughtText}
-          onChangeText={setSkillsTaughtText}
-          placeholder="e.g., React, TypeScript, State Architecture, Testing"
-          style={styles.input}
-        />
-
-        <Text style={styles.label}>Card Theme Color</Text>
-        <View style={styles.chipRow}>
-          {COLOR_PRESETS.map((preset) => (
             <TouchableOpacity
-              key={preset}
-              style={[
-                styles.colorDot,
-                { backgroundColor: preset },
-                color === preset && styles.colorDotActive,
-              ]}
-              onPress={() => setColor(preset)}
-            />
-          ))}
+              style={[styles.chip, isFree && styles.chipActive]}
+              onPress={() => setIsFree(true)}
+            >
+              <Text style={[styles.chipText, isFree && styles.chipTextActive]}>
+                Free Course
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {!isFree && (
+            <>
+              <Text style={styles.label}>Price (USD)</Text>
+              <TextInput
+                value={priceText}
+                onChangeText={setPriceText}
+                keyboardType="decimal-pad"
+                placeholder="19.99"
+                placeholderTextColor="#94A3B8"
+                style={styles.input}
+              />
+            </>
+          )}
+
+          <Text style={styles.label}>Estimated Time</Text>
+          <TextInput
+            value={estimatedTime}
+            onChangeText={setEstimatedTime}
+            placeholder="e.g., 3h 30m"
+            placeholderTextColor="#94A3B8"
+            style={styles.input}
+          />
         </View>
 
-        <Text style={styles.label}>Pricing</Text>
-        <View style={styles.chipRow}>
-          <TouchableOpacity
-            style={[styles.chip, !isFree && styles.chipActive]}
-            onPress={() => setIsFree(false)}
-          >
-            <Text style={[styles.chipText, !isFree && styles.chipTextActive]}>
-              Paid Course (Sell)
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.chip, isFree && styles.chipActive]}
-            onPress={() => setIsFree(true)}
-          >
-            <Text style={[styles.chipText, isFree && styles.chipTextActive]}>
-              Free Course
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        {!isFree && (
-          <>
-            <Text style={styles.label}>Price (USD)</Text>
-            <TextInput
-              value={priceText}
-              onChangeText={setPriceText}
-              keyboardType="decimal-pad"
-              placeholder="19.99"
-              style={styles.input}
-            />
-          </>
-        )}
-
-        <Text style={styles.label}>Estimated Time</Text>
-        <TextInput
-          value={estimatedTime}
-          onChangeText={setEstimatedTime}
-          placeholder="e.g., 3h 30m"
-          style={styles.input}
-        />
-
-        <Text style={styles.label}>Add Course Module</Text>
-        <View style={styles.subCard}>
+        <View style={styles.sectionCard}>
+          <Text style={styles.sectionHeading}>Add Course Module</Text>
           <TextInput
             value={moduleTitle}
             onChangeText={setModuleTitle}
             placeholder="Module title (e.g., State Management)"
+            placeholderTextColor="#94A3B8"
             style={styles.input}
           />
           <TextInput
             value={moduleSummary}
             onChangeText={setModuleSummary}
             placeholder="Module summary"
+            placeholderTextColor="#94A3B8"
             style={styles.input}
           />
           <TextInput
             value={topicTitle}
             onChangeText={setTopicTitle}
             placeholder="First lesson topic title"
+            placeholderTextColor="#94A3B8"
             style={styles.input}
           />
           <TextInput
             value={topicDesc}
             onChangeText={setTopicDesc}
             placeholder="Lesson content / explanation"
+            placeholderTextColor="#94A3B8"
             multiline
-            style={[styles.input, { height: 64 }]}
+            style={[styles.input, { height: 68 }]}
           />
           <TouchableOpacity onPress={addModule} style={styles.addBtn}>
             <Text style={styles.addBtnText}>+ Add Module</Text>
           </TouchableOpacity>
+
+          {modules.map((mod, index) => (
+            <View key={mod.id} style={styles.addedRow}>
+              <Text style={styles.listItem}>
+                {index + 1}. {mod.title} · {mod.topics.length} lesson
+              </Text>
+            </View>
+          ))}
         </View>
 
-        {modules.map((mod, index) => (
-          <View key={mod.id} style={styles.addedRow}>
-            <Text style={styles.listItem}>
-              {index + 1}. {mod.title} ({mod.topics.length} lesson)
-            </Text>
+        <View style={styles.sectionCard}>
+          <Text style={styles.sectionHeading}>Learning Outcomes</Text>
+          <View style={{ flexDirection: "row", marginBottom: 10 }}>
+            <TextInput
+              value={newOutcome}
+              onChangeText={setNewOutcome}
+              placeholder="Add learning outcome"
+              placeholderTextColor="#94A3B8"
+              style={[styles.input, { flex: 1, marginRight: 8, marginBottom: 0 }]}
+            />
+            <TouchableOpacity onPress={addOutcome} style={styles.addInlineBtn}>
+              <Text style={styles.addBtnText}>Add</Text>
+            </TouchableOpacity>
           </View>
-        ))}
-
-        <Text style={[styles.label, { marginTop: 10 }]}>Learning Outcomes</Text>
-        <View style={{ flexDirection: "row", marginBottom: 8 }}>
-          <TextInput
-            value={newOutcome}
-            onChangeText={setNewOutcome}
-            placeholder="Add learning outcome"
-            style={[styles.input, { flex: 1, marginRight: 8, marginBottom: 0 }]}
-          />
-          <TouchableOpacity onPress={addOutcome} style={styles.addInlineBtn}>
-            <Text style={styles.addBtnText}>Add</Text>
-          </TouchableOpacity>
+          {outcomes.map((item, idx) => (
+            <Text key={idx} style={styles.listItem}>
+              • {item}
+            </Text>
+          ))}
         </View>
-        {outcomes.map((item, idx) => (
-          <Text key={idx} style={styles.listItem}>
-            • {item}
-          </Text>
-        ))}
 
         <TouchableOpacity
-          style={[styles.createBtn, { marginTop: 24 }, saving && { opacity: 0.7 }]}
+          activeOpacity={0.88}
+          style={[styles.createBtn, saving && { opacity: 0.7 }]}
           disabled={saving}
           onPress={saveCourse}
         >
@@ -455,9 +491,12 @@ const CreateCoursePage: React.FC<any> = ({ navigation }) => {
             {saving
               ? "Publishing Course..."
               : isFree
-                ? "Publish Free Course"
-                : `Publish & Sell for $${Number(priceText || 0).toFixed(2)}`}
+              ? "Publish Free Course"
+              : `Publish & Sell · $${Number(priceText || 0).toFixed(2)}`}
           </Text>
+          {!saving && (
+            <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />
+          )}
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
@@ -467,29 +506,69 @@ const CreateCoursePage: React.FC<any> = ({ navigation }) => {
 export default CreateCoursePage;
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16, paddingTop: 36, backgroundColor: "#F8FAFC" },
-  header: { fontSize: 24, fontWeight: "900", marginBottom: 16, color: "#0F172A" },
-  backButton: { marginBottom: 16 },
-  backArrow: { fontSize: 16, fontWeight: "700", color: "#0F172A" },
-  label: { fontSize: 14, fontWeight: "700", color: "#0F172A", marginBottom: 6 },
+  container: { flex: 1, backgroundColor: "#F8FAFC", paddingTop: 36 },
+  topBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+  },
+  topBarTitle: { fontSize: 17, fontWeight: "900", color: "#0F172A" },
+  scrollContent: { paddingHorizontal: 16, paddingBottom: 80 },
+  heroCard: {
+    backgroundColor: "#0F172A",
+    borderRadius: 22,
+    padding: 20,
+    marginBottom: 16,
+  },
+  heroEyebrow: { fontSize: 12, fontWeight: "700", color: "#93C5FD" },
+  heroTitle: {
+    fontSize: 22,
+    fontWeight: "900",
+    color: "#FFFFFF",
+    marginTop: 4,
+  },
+  heroSub: {
+    fontSize: 13,
+    color: "#CBD5E1",
+    lineHeight: 19,
+    marginTop: 6,
+  },
+  sectionCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 20,
+    padding: 18,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+  },
+  sectionHeading: {
+    fontSize: 16.5,
+    fontWeight: "900",
+    color: "#0F172A",
+    marginBottom: 12,
+  },
+  label: { fontSize: 13, fontWeight: "800", color: "#334155", marginBottom: 6 },
   input: {
-    backgroundColor: "#fff",
-    padding: 12,
+    backgroundColor: "#F8FAFC",
+    padding: 13,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: "#E2E8F0",
     marginBottom: 12,
     color: "#0F172A",
+    fontSize: 14,
   },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 14 },
   chip: {
-    paddingHorizontal: 14,
+    paddingHorizontal: 13,
     paddingVertical: 8,
-    borderRadius: 999,
-    backgroundColor: "#E2E8F0",
+    borderRadius: 11,
+    backgroundColor: "#F1F5F9",
   },
   chipActive: { backgroundColor: "#2563EB" },
-  chipText: { fontSize: 13, fontWeight: "700", color: "#334155" },
+  chipText: { fontSize: 12.5, fontWeight: "700", color: "#475569" },
   chipTextActive: { color: "#FFFFFF" },
   colorDot: {
     width: 34,
@@ -499,48 +578,71 @@ const styles = StyleSheet.create({
     borderColor: "#CBD5E1",
   },
   colorDotActive: { borderColor: "#0F172A", borderWidth: 3 },
-  subCard: {
-    backgroundColor: "#EEF2FF",
-    padding: 12,
-    borderRadius: 14,
-    marginBottom: 10,
-  },
   addBtn: {
-    backgroundColor: "#2563EB",
-    padding: 12,
+    backgroundColor: "#0F172A",
+    paddingVertical: 12,
     borderRadius: 12,
     alignItems: "center",
+    marginBottom: 10,
   },
   addInlineBtn: {
     backgroundColor: "#2563EB",
-    paddingHorizontal: 16,
+    paddingHorizontal: 18,
     borderRadius: 12,
     justifyContent: "center",
     alignItems: "center",
   },
-  addBtnText: { color: "#fff", fontWeight: "700" },
+  addBtnText: { color: "#FFFFFF", fontWeight: "800", fontSize: 13.5 },
   addedRow: {
-    backgroundColor: "#FFFFFF",
-    padding: 10,
-    borderRadius: 10,
+    backgroundColor: "#F8FAFC",
+    padding: 11,
+    borderRadius: 12,
     marginBottom: 6,
     borderWidth: 1,
     borderColor: "#E2E8F0",
   },
-  listItem: { fontSize: 13, color: "#0F172A", marginBottom: 4, fontWeight: "600" },
+  listItem: { fontSize: 13, color: "#0F172A", marginBottom: 4, fontWeight: "700" },
   createBtn: {
     backgroundColor: "#2563EB",
-    padding: 15,
-    borderRadius: 12,
+    paddingVertical: 15,
+    paddingHorizontal: 16,
+    borderRadius: 14,
+    flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
   },
-  createBtnText: { color: "#fff", fontWeight: "800", fontSize: 15 },
+  createBtnText: { color: "#FFFFFF", fontWeight: "800", fontSize: 15 },
+  guardWrapper: { paddingHorizontal: 16, marginTop: 18 },
   guardCard: {
-    backgroundColor: "#EEF2FF",
+    backgroundColor: "#FFFFFF",
     padding: 24,
-    borderRadius: 20,
-    marginTop: 20,
+    borderRadius: 22,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
   },
-  guardTitle: { fontSize: 22, fontWeight: "900", color: "#0F172A", marginBottom: 8 },
-  guardDesc: { fontSize: 14, color: "#334155", lineHeight: 20, marginBottom: 18 },
+  guardIconCircle: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: "#EFF6FF",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 14,
+  },
+  guardTitle: {
+    fontSize: 20,
+    fontWeight: "900",
+    color: "#0F172A",
+    marginBottom: 8,
+    textAlign: "center",
+  },
+  guardDesc: {
+    fontSize: 13.5,
+    color: "#64748B",
+    lineHeight: 20,
+    marginBottom: 20,
+    textAlign: "center",
+  },
 });

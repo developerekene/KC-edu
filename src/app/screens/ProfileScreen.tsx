@@ -35,6 +35,7 @@ import {
   WorkExperienceEntry,
 } from "../utils/TypesAndInterface/TypesAndInterface";
 import { PublicPortfolioCard } from "../components/career";
+import BackButton from "../components/common/BackButton";
 
 const ProfileScreen: React.FC<any> = ({ navigation }) => {
   const dispatch = useDispatch();
@@ -240,21 +241,37 @@ const ProfileScreen: React.FC<any> = ({ navigation }) => {
     <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
       {/* HEADER */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Text style={styles.back}>← Back</Text>
-        </TouchableOpacity>
+        <BackButton onPress={() => navigation.goBack()} />
 
-        {user?.isLoggedIn && (
-          <TouchableOpacity onPress={toggleEdit} style={styles.editBtn}>
+        <Text style={styles.headerTitle}>Profile</Text>
+
+        {user?.isLoggedIn ? (
+          <TouchableOpacity
+            onPress={toggleEdit}
+            style={[
+              styles.editBtn,
+              isEditing && {
+                backgroundColor: "#2563EB",
+                borderColor: "#2563EB",
+              },
+            ]}
+          >
             <Ionicons
               name={isEditing ? "checkmark-outline" : "create-outline"}
-              size={20}
-              color="#0F172A"
+              size={18}
+              color={isEditing ? "#FFFFFF" : "#2563EB"}
             />
-            <Text style={styles.editBtnText}>
-              {isEditing ? "Save" : "Edit Info"}
+            <Text
+              style={[
+                styles.editBtnText,
+                isEditing && { color: "#FFFFFF" },
+              ]}
+            >
+              {isEditing ? "Save" : "Edit"}
             </Text>
           </TouchableOpacity>
+        ) : (
+          <View style={{ width: 40 }} />
         )}
       </View>
 
@@ -274,41 +291,10 @@ const ProfileScreen: React.FC<any> = ({ navigation }) => {
 
               <Text style={styles.name}>{fullName || "Unnamed User"}</Text>
 
-              <View style={styles.badgeRow}>
-                <View
-                  style={[
-                    styles.rolePill,
-                    isMentor ? styles.rolePillMentor : styles.rolePillMember,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.rolePillText,
-                      isMentor
-                        ? styles.rolePillTextMentor
-                        : styles.rolePillTextMember,
-                    ]}
-                  >
-                    {isMentor ? "Mentor" : "Member"}
-                  </Text>
-                </View>
-
-                <View
-                  style={[
-                    styles.rolePill,
-                    { backgroundColor: pathway.rank.bg },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.rolePillText,
-                      { color: pathway.rank.color },
-                    ]}
-                  >
-                    Rank: {pathway.rank.title}
-                  </Text>
-                </View>
-              </View>
+              <Text style={styles.heroMetaLine}>
+                {isMentor ? "Verified Mentor" : "Knowledge City Member"} ·{" "}
+                {pathway.rank.title}
+              </Text>
 
               <Text style={styles.email}>{user.email}</Text>
             </>
@@ -441,7 +427,7 @@ const ProfileScreen: React.FC<any> = ({ navigation }) => {
             </View>
 
             {/* VERIFIED PUBLIC PORTFOLIO & CERTIFICATES */}
-            <View style={{ paddingHorizontal: 16 }}>
+            <View style={{ marginBottom: 18 }}>
               <PublicPortfolioCard
                 compact
                 onOpenCertificates={() =>
@@ -1117,7 +1103,7 @@ export default ProfileScreen;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#F8FAFC",
     paddingHorizontal: 16,
     paddingTop: 36,
   },
@@ -1125,80 +1111,72 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 14,
+    marginBottom: 16,
   },
-  back: {
-    fontSize: 16,
-    fontWeight: "700",
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: "900",
     color: "#0F172A",
   },
   editBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    backgroundColor: "#F1F5F9",
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
+    gap: 5,
+    backgroundColor: "#EFF6FF",
+    borderWidth: 1,
+    borderColor: "#BFDBFE",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
   },
-  editBtnText: { fontSize: 12, fontWeight: "700", color: "#0F172A" },
+  editBtnText: { fontSize: 12.5, fontWeight: "800", color: "#2563EB" },
   profileCard: {
-    backgroundColor: "#EEF2FF",
-    padding: 20,
-    borderRadius: 16,
+    backgroundColor: "#0F172A",
+    padding: 22,
+    borderRadius: 24,
     alignItems: "center",
-    marginBottom: 16,
+    marginBottom: 18,
   },
   avatar: {
     width: 72,
     height: 72,
-    borderRadius: 36,
-    backgroundColor: "#6366F1",
+    borderRadius: 24,
+    backgroundColor: "#2563EB",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 10,
+    marginBottom: 12,
   },
-  guestLogo: { width: 58, height: 58 },
-  avatarText: { color: "#FFFFFF", fontSize: 28, fontWeight: "900" },
-  name: { fontSize: 20, fontWeight: "900", color: "#0F172A" },
+  guestLogo: { width: 54, height: 54 },
+  avatarText: { color: "#FFFFFF", fontSize: 26, fontWeight: "900" },
+  name: { fontSize: 21, fontWeight: "900", color: "#FFFFFF" },
+  heroMetaLine: {
+    fontSize: 12.5,
+    fontWeight: "700",
+    color: "#93C5FD",
+    marginTop: 5,
+  },
   role: {
     fontSize: 13,
-    fontWeight: "600",
-    color: "#475569",
-    marginTop: 4,
+    fontWeight: "500",
+    color: "#CBD5E1",
+    marginTop: 6,
     textAlign: "center",
+    lineHeight: 19,
   },
-  badgeRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "center",
-    gap: 8,
-    marginTop: 8,
-  },
-  rolePill: {
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  rolePillMember: { backgroundColor: "#DBEAFE" },
-  rolePillMentor: { backgroundColor: "#D1FAE5" },
-  rolePillText: { fontSize: 12, fontWeight: "800" },
-  rolePillTextMember: { color: "#1D4ED8" },
-  rolePillTextMentor: { color: "#047857" },
-  email: { fontSize: 13, color: "#334155", marginTop: 6 },
+  email: { fontSize: 13, color: "#94A3B8", marginTop: 4 },
   careerCard: {
-    backgroundColor: "#F8FAFC",
-    borderRadius: 16,
-    padding: 16,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 20,
+    padding: 18,
     borderWidth: 1,
-    borderColor: "#CBD5E1",
-    marginBottom: 20,
+    borderColor: "#E2E8F0",
+    marginBottom: 18,
   },
   careerEyebrow: {
-    fontSize: 10,
-    fontWeight: "900",
+    fontSize: 10.5,
+    fontWeight: "800",
     color: "#2563EB",
-    letterSpacing: 0.6,
+    letterSpacing: 0.7,
   },
   careerTrackTitle: {
     fontSize: 16,
@@ -1289,16 +1267,16 @@ const styles = StyleSheet.create({
   },
   addSmallBtnText: { color: "#FFFFFF", fontSize: 12, fontWeight: "800" },
   emptyCard: {
-    backgroundColor: "#F8FAFC",
-    borderRadius: 12,
-    padding: 14,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    padding: 16,
     borderWidth: 1,
     borderColor: "#E2E8F0",
   },
   expCard: {
-    backgroundColor: "#F8FAFC",
-    borderRadius: 14,
-    padding: 14,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 18,
+    padding: 16,
     marginBottom: 10,
     borderWidth: 1,
     borderColor: "#E2E8F0",
@@ -1314,9 +1292,9 @@ const styles = StyleSheet.create({
   expDates: { fontSize: 12, color: "#64748B", marginTop: 2 },
   expActions: { flexDirection: "row", gap: 6 },
   iconActionBtn: {
-    padding: 6,
-    backgroundColor: "#FFFFFF",
-    borderRadius: 8,
+    padding: 7,
+    backgroundColor: "#F8FAFC",
+    borderRadius: 9,
     borderWidth: 1,
     borderColor: "#E2E8F0",
   },
@@ -1328,19 +1306,19 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   expSkillChip: {
-    backgroundColor: "#E0E7FF",
+    backgroundColor: "#EFF6FF",
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 8,
   },
-  expSkillText: { fontSize: 11, fontWeight: "700", color: "#1E3A8A" },
+  expSkillText: { fontSize: 11, fontWeight: "700", color: "#1D4ED8" },
   roleCard: {
-    backgroundColor: "#F8FAFC",
-    borderRadius: 16,
-    padding: 16,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 20,
+    padding: 18,
     borderWidth: 1,
     borderColor: "#E2E8F0",
-    marginBottom: 20,
+    marginBottom: 18,
   },
   progressGrid: { flexDirection: "row", gap: 8 },
   progressMiniBox: {
@@ -1370,12 +1348,19 @@ const styles = StyleSheet.create({
   roleActionBtnText: { color: "#FFFFFF", fontWeight: "800", fontSize: 14 },
   secondaryRoleBtn: { marginTop: 8, padding: 10, alignItems: "center" },
   secondaryRoleBtnText: { color: "#2563EB", fontWeight: "800", fontSize: 13 },
-  section: { marginBottom: 20 },
+  section: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 20,
+    padding: 18,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    marginBottom: 16,
+  },
   sectionTitle: {
     fontSize: 16,
     fontWeight: "900",
     color: "#0F172A",
-    marginBottom: 6,
+    marginBottom: 10,
   },
   inlineAddRow: { flexDirection: "row", gap: 8, marginBottom: 10 },
   inlineInput: {
@@ -1435,35 +1420,33 @@ const styles = StyleSheet.create({
   guestAvatar: {
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#E0E7FF",
+    borderColor: "rgba(255,255,255,0.2)",
     overflow: "hidden",
   },
-  authActions: { flexDirection: "row", gap: 12, marginTop: 16 },
+  authActions: { flexDirection: "row", gap: 12, marginTop: 18 },
   loginBtn: {
-    paddingVertical: 10,
-    paddingHorizontal: 20,
-    borderRadius: 10,
+    paddingVertical: 11,
+    paddingHorizontal: 22,
+    borderRadius: 12,
     backgroundColor: "#2563EB",
   },
   loginText: { color: "#FFFFFF", fontWeight: "800", fontSize: 14 },
   signupBtn: {
-    paddingVertical: 10,
-    paddingHorizontal: 20,
-    borderRadius: 10,
-    backgroundColor: "#E5E7EB",
+    paddingVertical: 11,
+    paddingHorizontal: 22,
+    borderRadius: 12,
+    backgroundColor: "rgba(255,255,255,0.14)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.2)",
   },
-  signupText: { color: "#0F172A", fontWeight: "800", fontSize: 14 },
+  signupText: { color: "#FFFFFF", fontWeight: "800", fontSize: 14 },
   guestContinueBtn: {
     marginTop: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 22,
-    borderRadius: 10,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#CBD5E1",
+    paddingVertical: 9,
+    paddingHorizontal: 18,
   },
-  guestContinueText: { color: "#0F172A", fontWeight: "800", fontSize: 14 },
-  scrollContainer: { flex: 1, paddingHorizontal: 4, backgroundColor: "#FFFFFF" },
+  guestContinueText: { color: "#93C5FD", fontWeight: "700", fontSize: 13.5 },
+  scrollContainer: { flex: 1, backgroundColor: "#F8FAFC" },
   modalBackdrop: {
     flex: 1,
     backgroundColor: "rgba(15, 23, 42, 0.55)",

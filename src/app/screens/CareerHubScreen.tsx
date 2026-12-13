@@ -23,6 +23,7 @@ import {
 } from "../components/career";
 import { Course } from "../utils/TypesAndInterface/TypesAndInterface";
 import { computePathwayProgress } from "../utils/Constants/careerPathways";
+import BackButton from "../components/common/BackButton";
 
 export type CareerHubTab =
   | "growth"
@@ -93,30 +94,25 @@ const CareerHubScreen: React.FC<any> = ({ navigation, route }) => {
     return (
       <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
         <View style={styles.header}>
-          <TouchableOpacity
-            style={styles.backBtn}
-            onPress={() => navigation.goBack()}
-          >
-            <Ionicons name="arrow-back" size={20} color="#0F172A" />
-          </TouchableOpacity>
+          <BackButton onPress={() => navigation.goBack()} />
           <View style={{ flex: 1 }}>
             <Text style={styles.headerEyebrow}>KNOWLEDGE CITY ECOSYSTEM</Text>
             <Text style={styles.headerTitle}>Career Growth Hub</Text>
           </View>
         </View>
-        <View style={{ margin: 20, backgroundColor: "#FFFFFF", borderRadius: 18, padding: 24, alignItems: "center", borderWidth: 1, borderColor: "#E2E8F0" }}>
-          <Ionicons name="lock-closed-outline" size={30} color="#2563EB" />
-          <Text style={{ fontSize: 17, fontWeight: "800", color: "#0F172A", marginTop: 10 }}>
-            Sign In to Access Career Growth Hub
-          </Text>
-          <Text style={{ fontSize: 13, color: "#64748B", textAlign: "center", marginTop: 6, marginBottom: 16, lineHeight: 19 }}>
+        <View style={styles.gateCard}>
+          <View style={styles.gateIconWrap}>
+            <Ionicons name="lock-closed-outline" size={28} color="#2563EB" />
+          </View>
+          <Text style={styles.gateTitle}>Sign In to Access Career Growth Hub</Text>
+          <Text style={styles.gateSub}>
             Log in to use the Skill Radar Diagnostic, Coding Sandbox, Capstones, Mentor Office Hours, and Digital Certificates.
           </Text>
           <TouchableOpacity
-            style={{ backgroundColor: "#2563EB", paddingHorizontal: 20, paddingVertical: 12, borderRadius: 11 }}
+            style={styles.gateBtn}
             onPress={() => navigation.navigate("LoginScreen")}
           >
-            <Text style={{ color: "#FFFFFF", fontWeight: "700", fontSize: 13.5 }}>Sign In / Sign Up →</Text>
+            <Text style={styles.gateBtnText}>Sign In / Sign Up →</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -127,12 +123,7 @@ const CareerHubScreen: React.FC<any> = ({ navigation, route }) => {
     <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.backBtn}
-          onPress={() => navigation.goBack()}
-        >
-          <Ionicons name="arrow-back" size={20} color="#0F172A" />
-        </TouchableOpacity>
+        <BackButton onPress={() => navigation.goBack()} />
         <View style={{ flex: 1 }}>
           <Text style={styles.headerEyebrow}>KNOWLEDGE CITY ECOSYSTEM</Text>
           <Text style={styles.headerTitle}>Career Growth Hub</Text>
@@ -236,7 +227,7 @@ const CareerHubScreen: React.FC<any> = ({ navigation, route }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: "#F8FAFC",
   },
   header: {
     flexDirection: "row",
@@ -245,18 +236,43 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 36,
     paddingBottom: 12,
-    backgroundColor: "#FFFFFF",
-    borderBottomWidth: 1,
-    borderBottomColor: "#E2E8F0",
+    backgroundColor: "#F8FAFC",
   },
-  backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: "#F1F5F9",
+  gateCard: {
+    margin: 16,
+    marginTop: 24,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 22,
+    padding: 26,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+  },
+  gateIconWrap: {
+    width: 56,
+    height: 56,
+    borderRadius: 18,
+    backgroundColor: "#EFF6FF",
     alignItems: "center",
     justifyContent: "center",
+    marginBottom: 12,
   },
+  gateTitle: { fontSize: 18, fontWeight: "900", color: "#0F172A", textAlign: "center" },
+  gateSub: {
+    fontSize: 13,
+    color: "#64748B",
+    textAlign: "center",
+    marginTop: 6,
+    marginBottom: 18,
+    lineHeight: 19,
+  },
+  gateBtn: {
+    backgroundColor: "#2563EB",
+    paddingHorizontal: 22,
+    paddingVertical: 13,
+    borderRadius: 12,
+  },
+  gateBtnText: { color: "#FFFFFF", fontWeight: "800", fontSize: 14 },
   headerEyebrow: {
     fontSize: 10,
     fontWeight: "800",
@@ -285,29 +301,27 @@ const styles = StyleSheet.create({
     color: "#1D4ED8",
   },
   tabBarWrap: {
-    backgroundColor: "#FFFFFF",
-    borderBottomWidth: 1,
-    borderBottomColor: "#E2E8F0",
+    backgroundColor: "#F8FAFC",
   },
   tabScroll: {
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
     gap: 8,
   },
   tabPill: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: "#FFFFFF",
     paddingHorizontal: 13,
-    paddingVertical: 8,
-    borderRadius: 11,
+    paddingVertical: 9,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: "#E2E8F0",
   },
   tabPillActive: {
-    backgroundColor: "#0F172A",
-    borderColor: "#0F172A",
+    backgroundColor: "#2563EB",
+    borderColor: "#2563EB",
   },
   tabPillText: {
     fontSize: 12.5,
@@ -322,25 +336,26 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: 16,
+    paddingTop: 10,
     paddingBottom: 90,
   },
   bannerStrip: {
     backgroundColor: "#0F172A",
-    borderRadius: 14,
-    paddingHorizontal: 15,
-    paddingVertical: 12,
-    marginBottom: 14,
+    borderRadius: 20,
+    paddingHorizontal: 18,
+    paddingVertical: 15,
+    marginBottom: 16,
   },
   bannerTitle: {
-    fontSize: 15,
-    fontWeight: "800",
+    fontSize: 16,
+    fontWeight: "900",
     color: "#FFFFFF",
   },
   bannerSub: {
-    fontSize: 11.5,
-    color: "#94A3B8",
-    marginTop: 3,
-    lineHeight: 16,
+    fontSize: 12,
+    color: "#CBD5E1",
+    marginTop: 4,
+    lineHeight: 17,
   },
 });
 

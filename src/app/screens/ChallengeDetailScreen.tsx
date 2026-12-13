@@ -1,284 +1,257 @@
 import React, { useState } from "react";
 import {
-    View,
-    Text,
-    StyleSheet,
-    ScrollView,
-    TouchableOpacity,
-    Modal,
-    Pressable,
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  Modal,
+  Pressable,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import Toast from "react-native-toast-message";
+import { Ionicons } from "@expo/vector-icons";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
+import BackButton from "../components/common/BackButton";
 
 const ChallengeDetailScreen = ({ route, navigation }: any) => {
-    const { challenge } = route.params;
-    const [showModeModal, setShowModeModal] = useState(false);
+  const insets = useSafeAreaInsets();
+  const { challenge } = route.params;
+  const [showModeModal, setShowModeModal] = useState(false);
 
-    const startMode = (mode: "GAME" | "CODE") => {
-        setShowModeModal(false);
-        navigation.navigate(
-            mode === "GAME" ? "ChallengeGameMode" : "ChallengeCodingMode",
-            { challenge }
-        );
-    };
-
-    return (
-        <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
-            <TouchableOpacity onPress={() => navigation.goBack()}>
-                <Text style={styles.back}>← Back</Text>
-            </TouchableOpacity>
-
-            <ScrollView contentContainerStyle={{ paddingBottom: 160 }}>
-                <Text style={styles.title}>{challenge.title}</Text>
-
-                <View style={styles.metaRow}>
-                    <Text style={styles.metaBadge}>📌 {challenge.category}</Text>
-                    <Text style={styles.metaBadge}>⏱ {challenge.duration}</Text>
-                    <Text style={styles.metaBadge}>⚡ {challenge.difficulty}</Text>
-                </View>
-
-                <Text style={styles.description}>
-                    {challenge.shortDescription}
-                </Text>
-
-                <Text style={styles.sectionTitle}>Scenario</Text>
-                <Text style={styles.body}>{challenge.context}</Text>
-
-                <Text style={styles.sectionTitle}>Your Objective</Text>
-                <Text style={styles.body}>{challenge.objective}</Text>
-
-                <Text style={styles.sectionTitle}>Skills You’ll Build</Text>
-                <View style={styles.skillRow}>
-                    {challenge.skills.map((skill: string) => (
-                        <View key={skill} style={styles.skillChip}>
-                            <Text style={styles.skillText}>{skill}</Text>
-                        </View>
-                    ))}
-                </View>
-            </ScrollView>
-
-            {/* CTA */}
-            <View style={styles.bottomCTA}>
-                <TouchableOpacity
-                    style={styles.primaryBtn}
-                    onPress={() => setShowModeModal(true)}
-                >
-                    <Text style={styles.primaryText}>Choose Start Mode</Text>
-                </TouchableOpacity>
-            </View>
-
-            {/* MODE SELECT MODAL */}
-            <Modal
-                animationType="slide"
-                transparent
-                visible={showModeModal}
-                onRequestClose={() => setShowModeModal(false)}
-            >
-                <Pressable
-                    style={styles.modalOverlay}
-                    onPress={() => setShowModeModal(false)}
-                />
-
-                <View style={styles.modalSheet}>
-                    <Text style={styles.modalTitle}>Select Mode</Text>
-
-                    <TouchableOpacity
-                        style={styles.modeBtn}
-                        disabled={false}
-                        onPress={() => startMode("GAME")}
-                    >
-                        <Text style={styles.modeBtnTitle}>🎮 Game Mode</Text>
-                        <Text style={styles.modeBtnDesc}>
-                            Make strategic decisions and manage resources
-                        </Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                        style={styles.modeBtn}
-                        disabled={false}
-                        onPress={() => startMode("CODE")}
-                    >
-                        <Text style={styles.modeBtnTitle}>💻 Coding Mode</Text>
-                        <Text style={styles.modeBtnDesc}>
-                            Solve the challenge using JavaScript logic
-                        </Text>
-                    </TouchableOpacity>
-                </View>
-            </Modal>
-        </SafeAreaView>
+  const startMode = (mode: "GAME" | "CODE") => {
+    setShowModeModal(false);
+    navigation.navigate(
+      mode === "GAME" ? "ChallengeGameMode" : "ChallengeCodingMode",
+      { challenge }
     );
+  };
+
+  return (
+    <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
+      <View style={styles.topBar}>
+        <BackButton onPress={() => navigation.goBack()} />
+        <Text style={styles.topBarTitle}>Challenge Brief</Text>
+        <View style={{ width: 40 }} />
+      </View>
+
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.heroCard}>
+          <Text style={styles.heroMeta}>
+            {challenge.category} · {challenge.difficulty} · {challenge.duration}
+          </Text>
+          <Text style={styles.title}>{challenge.title}</Text>
+          <Text style={styles.description}>{challenge.shortDescription}</Text>
+        </View>
+
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>Scenario Context</Text>
+          <Text style={styles.body}>{challenge.context}</Text>
+        </View>
+
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>Your Objective</Text>
+          <Text style={styles.body}>{challenge.objective}</Text>
+        </View>
+
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>Skills Practiced</Text>
+          <Text style={styles.skillsInline}>
+            {(challenge.skills || []).join(" · ")}
+          </Text>
+        </View>
+      </ScrollView>
+
+      {/* BOTTOM CTA */}
+      <View
+        style={[
+          styles.bottomCTA,
+          { paddingBottom: Math.max(insets.bottom, 18) },
+        ]}
+      >
+        <TouchableOpacity
+          activeOpacity={0.88}
+          style={styles.primaryBtn}
+          onPress={() => setShowModeModal(true)}
+        >
+          <Text style={styles.primaryText}>Choose Start Mode</Text>
+          <Ionicons name="arrow-forward" size={17} color="#FFFFFF" />
+        </TouchableOpacity>
+      </View>
+
+      {/* MODE SELECT MODAL */}
+      <Modal
+        animationType="slide"
+        transparent
+        visible={showModeModal}
+        onRequestClose={() => setShowModeModal(false)}
+      >
+        <Pressable
+          style={styles.modalOverlay}
+          onPress={() => setShowModeModal(false)}
+        />
+
+        <View style={styles.modalSheet}>
+          <View style={styles.sheetHandle} />
+          <Text style={styles.modalTitle}>Select Simulation Mode</Text>
+
+          <TouchableOpacity
+            style={styles.modeBtn}
+            activeOpacity={0.82}
+            onPress={() => startMode("GAME")}
+          >
+            <View style={[styles.modeIconBox, { backgroundColor: "#EFF6FF" }]}>
+              <Ionicons name="game-controller-outline" size={22} color="#2563EB" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.modeBtnTitle}>Game Mode</Text>
+              <Text style={styles.modeBtnDesc}>
+                Make strategic executive decisions and balance city resources
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.modeBtn}
+            activeOpacity={0.82}
+            onPress={() => startMode("CODE")}
+          >
+            <View style={[styles.modeIconBox, { backgroundColor: "#ECFDF5" }]}>
+              <Ionicons name="code-slash-outline" size={22} color="#059669" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.modeBtnTitle}>JavaScript Coding Mode</Text>
+              <Text style={styles.modeBtnDesc}>
+                Write live JavaScript functions to govern the simulation
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
+          </TouchableOpacity>
+        </View>
+      </Modal>
+    </SafeAreaView>
+  );
 };
 
 export default ChallengeDetailScreen;
 
-
-
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: "#F8FAFC",
-        padding: 16,
-        paddingTop: 36,
-    },
-
-    back: {
-        fontSize: 16,
-        fontWeight: "700",
-        color: "#0F172A",
-        marginBottom: 12,
-    },
-
-    title: {
-        fontSize: 28,
-        fontWeight: "900",
-        color: "#0F172A",
-    },
-
-    metaRow: {
-        flexDirection: "row",
-        gap: 8,
-        marginVertical: 12,
-        flexWrap: "wrap",
-    },
-
-    metaBadge: {
-        backgroundColor: "#E0E7FF",
-        color: "#3730A3",
-        paddingHorizontal: 10,
-        paddingVertical: 4,
-        borderRadius: 999,
-        fontSize: 12,
-        fontWeight: "800",
-    },
-
-    description: {
-        fontSize: 16,
-        fontWeight: "600",
-        color: "#334155",
-        lineHeight: 22,
-        marginBottom: 16,
-    },
-
-    sectionTitle: {
-        fontSize: 18,
-        fontWeight: "900",
-        color: "#0F172A",
-        marginTop: 24,
-        marginBottom: 8,
-    },
-
-    body: {
-        fontSize: 15,
-        fontWeight: "600",
-        color: "#475569",
-        lineHeight: 22,
-    },
-
-    skillRow: {
-        flexDirection: "row",
-        flexWrap: "wrap",
-        gap: 8,
-        marginTop: 8,
-    },
-
-    skillChip: {
-        backgroundColor: "#DBEAFE",
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        borderRadius: 999,
-    },
-
-    skillText: {
-        fontSize: 12,
-        fontWeight: "800",
-        color: "#1E40AF",
-    },
-
-    modeCard: {
-        backgroundColor: "#FFFFFF",
-        padding: 16,
-        borderRadius: 16,
-        marginTop: 12,
-        borderWidth: 1,
-        borderColor: "#E2E8F0",
-    },
-
-    modeTitle: {
-        fontSize: 16,
-        fontWeight: "900",
-        marginBottom: 8,
-        color: "#0F172A",
-    },
-
-    modeBullet: {
-        fontSize: 14,
-        fontWeight: "600",
-        color: "#334155",
-        marginBottom: 4,
-    },
-
-    bottomCTA: {
-        position: "absolute",
-        bottom: 0,
-        left: 0,
-        right: 0,
-        padding: 20,
-        backgroundColor: "#FFFFFF",
-        borderTopWidth: 1,
-        borderTopColor: "#E2E8F0",
-    },
-
-    primaryBtn: {
-        backgroundColor: "#2563EB",
-        padding: 16,
-        borderRadius: 14,
-        alignItems: "center",
-    },
-
-    primaryText: {
-        color: "#FFFFFF",
-        fontSize: 16,
-        fontWeight: "800",
-    },
-
-    modalOverlay: {
-        flex: 1,
-        backgroundColor: "rgba(0,0,0,0.4)",
-    },
-
-    modalSheet: {
-        backgroundColor: "#FFFFFF",
-        padding: 20,
-        borderTopLeftRadius: 24,
-        borderTopRightRadius: 24,
-    },
-
-    modalTitle: {
-        fontSize: 18,
-        fontWeight: "900",
-        marginBottom: 16,
-        color: "#0F172A",
-    },
-
-    modeBtn: {
-        backgroundColor: "#F1F5F9",
-        padding: 16,
-        borderRadius: 16,
-        marginBottom: 12,
-    },
-
-    modeBtnTitle: {
-        fontSize: 16,
-        fontWeight: "900",
-        color: "#0F172A",
-    },
-
-    modeBtnDesc: {
-        fontSize: 13,
-        fontWeight: "600",
-        color: "#475569",
-        marginTop: 4,
-    },
-
+  container: { flex: 1, backgroundColor: "#F8FAFC", paddingTop: 36 },
+  topBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+  },
+  topBarTitle: { fontSize: 17, fontWeight: "900", color: "#0F172A" },
+  scrollContent: { paddingHorizontal: 16, paddingBottom: 120 },
+  heroCard: {
+    backgroundColor: "#0F172A",
+    borderRadius: 22,
+    padding: 20,
+    marginBottom: 14,
+  },
+  heroMeta: { fontSize: 12, fontWeight: "700", color: "#93C5FD" },
+  title: {
+    fontSize: 24,
+    fontWeight: "900",
+    color: "#FFFFFF",
+    marginTop: 5,
+  },
+  description: {
+    fontSize: 14,
+    color: "#CBD5E1",
+    lineHeight: 20,
+    marginTop: 8,
+  },
+  card: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 18,
+    padding: 18,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+  },
+  sectionTitle: {
+    fontSize: 16.5,
+    fontWeight: "900",
+    color: "#0F172A",
+    marginBottom: 6,
+  },
+  body: { fontSize: 14, color: "#475569", lineHeight: 21 },
+  skillsInline: {
+    fontSize: 13.5,
+    fontWeight: "700",
+    color: "#2563EB",
+    lineHeight: 20,
+  },
+  bottomCTA: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    paddingHorizontal: 20,
+    paddingTop: 14,
+    backgroundColor: "#FFFFFF",
+    borderTopWidth: 1,
+    borderTopColor: "#E2E8F0",
+  },
+  primaryBtn: {
+    backgroundColor: "#2563EB",
+    paddingVertical: 15,
+    borderRadius: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  primaryText: { color: "#FFFFFF", fontSize: 15.5, fontWeight: "800" },
+  modalOverlay: { flex: 1, backgroundColor: "rgba(15, 23, 42, 0.5)" },
+  modalSheet: {
+    backgroundColor: "#FFFFFF",
+    padding: 20,
+    paddingBottom: 28,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+  },
+  sheetHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: "#CBD5E1",
+    alignSelf: "center",
+    marginBottom: 14,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: "900",
+    marginBottom: 14,
+    color: "#0F172A",
+  },
+  modeBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: "#F8FAFC",
+    padding: 15,
+    borderRadius: 16,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+  },
+  modeIconBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  modeBtnTitle: { fontSize: 15, fontWeight: "800", color: "#0F172A" },
+  modeBtnDesc: { fontSize: 12.5, color: "#64748B", marginTop: 2, lineHeight: 17 },
 });

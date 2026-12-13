@@ -55,12 +55,15 @@ const LaunchScreen: React.FC<any> = ({ navigation }) => {
             },
           ]}
         >
-          <Image source={appLogo} style={styles.logo} resizeMode="contain" />
-          <Text style={styles.tagline}>Learn • Code • Build Your City</Text>
+          <View style={styles.logoCard}>
+            <Image source={appLogo} style={styles.logo} resizeMode="contain" />
+          </View>
+          <Text style={styles.brandTitle}>Knowledge City</Text>
+          <Text style={styles.tagline}>Learn · Build · Become a Mentor</Text>
         </Animated.View>
 
         <View style={styles.footer}>
-          <ActivityIndicator size="small" color="#1E3A8A" />
+          <ActivityIndicator size="small" color="#2563EB" />
         </View>
       </Pressable>
     </SafeAreaView>
@@ -72,11 +75,11 @@ export default LaunchScreen;
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#F8FAFC",
   },
   container: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#F8FAFC",
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 24,
@@ -85,16 +88,31 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  logoCard: {
+    width: 140,
+    height: 140,
+    borderRadius: 34,
+    backgroundColor: "#0F172A",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 20,
+  },
   logo: {
-    width: 190,
-    height: 190,
+    width: 108,
+    height: 108,
+  },
+  brandTitle: {
+    fontSize: 26,
+    fontWeight: "900",
+    color: "#0F172A",
+    letterSpacing: -0.4,
   },
   tagline: {
-    marginTop: 14,
+    marginTop: 8,
     fontSize: 13,
     fontWeight: "700",
-    letterSpacing: 0.8,
-    color: "#475569",
+    letterSpacing: 0.6,
+    color: "#2563EB",
   },
   footer: {
     position: "absolute",
