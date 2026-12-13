@@ -100,6 +100,32 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // ------------------------------------------------------------------------
+    // Backpack Live Sessions (`backpack_sessions/{sessionId}` & `messages`)
+    // Signed-in members can browse live talks and post chat messages;
+    // only the host can create or update their live session state.
+    // ------------------------------------------------------------------------
+    match /backpack_sessions/{sessionId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.hostUid == request.auth.uid;
+      allow update: if isSignedIn()
+        && resource.data.hostUid == request.auth.uid;
+      allow delete: if isSignedIn()
+        && resource.data.hostUid == request.auth.uid;
+
+      match /messages/{messageId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn()
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 500;
+        allow update, delete: if isSignedIn()
+          && resource.data.uid == request.auth.uid;
+      }
+    }
+
     // Default deny for any unspecified collection
     match /{document=**} {
       allow read, write: if false;

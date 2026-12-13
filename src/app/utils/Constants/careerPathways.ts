@@ -88,7 +88,7 @@ export const CAREER_TRACKS: CareerTrackBlueprint[] = [
     defaultTargetRole: "Intermediate Frontend Engineer",
     defaultTargetLevel: "Intermediate",
     coreCourseIds: ["html-css", "javascript", "ui-ux-design", "critical-thinking"],
-    supportingCourseIds: ["cloud-devops", "cybersecurity"],
+    supportingCourseIds: ["ai-prompting", "graphic-design", "cloud-devops", "cybersecurity"],
     stages: [
       {
         stageId: "year-1",
@@ -319,7 +319,7 @@ export const CAREER_TRACKS: CareerTrackBlueprint[] = [
     defaultTargetRole: "Intermediate Backend Engineer",
     defaultTargetLevel: "Intermediate",
     coreCourseIds: ["python-backend", "data-analytics-sql", "cloud-devops", "cybersecurity"],
-    supportingCourseIds: ["critical-thinking", "javascript"],
+    supportingCourseIds: ["ai-prompting", "applied-physics", "critical-thinking", "javascript"],
     stages: [
       {
         stageId: "year-1",
@@ -521,7 +521,7 @@ export const CAREER_TRACKS: CareerTrackBlueprint[] = [
     defaultTargetRole: "Intermediate Full-Stack Engineer",
     defaultTargetLevel: "Intermediate",
     coreCourseIds: ["html-css", "javascript", "python-backend", "cloud-devops"],
-    supportingCourseIds: ["data-analytics-sql", "cybersecurity", "critical-thinking"],
+    supportingCourseIds: ["ai-prompting", "product-management", "data-analytics-sql", "cybersecurity", "critical-thinking"],
     stages: [
       {
         stageId: "year-1",
@@ -710,7 +710,7 @@ export const CAREER_TRACKS: CareerTrackBlueprint[] = [
     defaultTargetRole: "Intermediate Product Designer",
     defaultTargetLevel: "Intermediate",
     coreCourseIds: ["ui-ux-design", "html-css", "critical-thinking"],
-    supportingCourseIds: ["data-analytics-sql", "javascript"],
+    supportingCourseIds: ["graphic-design", "content-creation", "ai-prompting", "data-analytics-sql", "javascript"],
     stages: [
       {
         stageId: "year-1",
@@ -880,7 +880,7 @@ export const CAREER_TRACKS: CareerTrackBlueprint[] = [
     defaultTargetRole: "Intermediate Data Analyst",
     defaultTargetLevel: "Intermediate",
     coreCourseIds: ["data-analytics-sql", "python-backend", "critical-thinking"],
-    supportingCourseIds: ["cloud-devops", "cybersecurity"],
+    supportingCourseIds: ["ai-prompting", "digital-marketing", "applied-physics", "cloud-devops", "cybersecurity"],
     stages: [
       {
         stageId: "year-1",
@@ -1049,7 +1049,7 @@ export const CAREER_TRACKS: CareerTrackBlueprint[] = [
     defaultTargetRole: "Intermediate Cloud & DevOps Engineer",
     defaultTargetLevel: "Intermediate",
     coreCourseIds: ["cloud-devops", "python-backend", "cybersecurity"],
-    supportingCourseIds: ["data-analytics-sql", "critical-thinking"],
+    supportingCourseIds: ["ai-prompting", "applied-physics", "data-analytics-sql", "critical-thinking"],
     stages: [
       {
         stageId: "year-1",
@@ -1218,7 +1218,7 @@ export const CAREER_TRACKS: CareerTrackBlueprint[] = [
     defaultTargetRole: "Intermediate Security Engineer",
     defaultTargetLevel: "Intermediate",
     coreCourseIds: ["cybersecurity", "cloud-devops", "python-backend"],
-    supportingCourseIds: ["javascript", "critical-thinking"],
+    supportingCourseIds: ["ai-prompting", "javascript", "critical-thinking"],
     stages: [
       {
         stageId: "year-1",
@@ -1387,7 +1387,7 @@ export const CAREER_TRACKS: CareerTrackBlueprint[] = [
     defaultTargetRole: "Strategic Team Lead",
     defaultTargetLevel: "Lead / Mentor",
     coreCourseIds: ["critical-thinking", "data-analytics-sql", "ui-ux-design"],
-    supportingCourseIds: ["cloud-devops", "cybersecurity"],
+    supportingCourseIds: ["product-management", "ai-prompting", "digital-marketing", "content-creation", "applied-physics"],
     stages: [
       {
         stageId: "year-1",

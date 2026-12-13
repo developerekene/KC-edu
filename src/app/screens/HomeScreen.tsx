@@ -429,6 +429,25 @@ const HomeScreen: React.FC<any> = ({ navigation }) => {
           <TouchableOpacity
             onPress={() => {
               closeMenu();
+              navigateProtected("BackpackLiveScreen", "Go Live on Backpack");
+            }}
+            style={styles.menuItem}
+          >
+            <View style={[styles.menuIconWrap, { backgroundColor: "#FEF2F2" }]}>
+              <Ionicons name="radio-outline" size={18} color="#DC2626" />
+            </View>
+            <View style={styles.menuLabelWrap}>
+              <Text style={styles.menuText}>Go Live on Backpack</Text>
+              <Text style={styles.menuHint}>
+                Screen Share, Talks & Live Video
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color="#94A3B8" />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={() => {
+              closeMenu();
               navigateProtected("CoursesCentralPage", "Courses");
             }}
             style={styles.menuItem}
@@ -439,7 +458,7 @@ const HomeScreen: React.FC<any> = ({ navigation }) => {
             <View style={styles.menuLabelWrap}>
               <Text style={styles.menuText}>Courses</Text>
               <Text style={styles.menuHint}>
-                {topCourses.length} Tech Field Courses
+                {topCourses.length} Structured Courses
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={16} color="#94A3B8" />

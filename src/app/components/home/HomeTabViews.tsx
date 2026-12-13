@@ -68,8 +68,21 @@ export const LearningTabView: React.FC<SharedTabProps> = ({
   }, [isAuthenticated]);
 
   const categories = isAuthenticated
-    ? ["My Track", "All", "Engineering", "Design & Data", "Cloud & Security"]
-    : ["All", "Engineering", "Design & Data", "Cloud & Security"];
+    ? [
+        "My Track",
+        "All",
+        "AI & Engineering",
+        "Design & Creator",
+        "Science & Strategy",
+        "Cloud & Security",
+      ]
+    : [
+        "All",
+        "AI & Engineering",
+        "Design & Creator",
+        "Science & Strategy",
+        "Cloud & Security",
+      ];
 
   const completedMap = user?.completedModules || {};
   const totalCompletedModules = Object.values(completedMap).reduce(
@@ -80,9 +93,11 @@ export const LearningTabView: React.FC<SharedTabProps> = ({
   const filteredCatalogCourses = useMemo(() => {
     if (selectedView === "All" || selectedView === "My Track") return courses;
     return courses.filter((c) => {
-      const text = `${c.title} ${c.description} ${(c.pathwayTracks || []).join(" ")}`.toLowerCase();
-      if (selectedView === "Engineering") {
+      const text = `${c.id || ""} ${c.title} ${c.description} ${(c.pathwayTracks || []).join(" ")}`.toLowerCase();
+      if (selectedView === "AI & Engineering") {
         return (
+          text.includes("ai-prompt") ||
+          text.includes("prompt") ||
           text.includes("html") ||
           text.includes("javascript") ||
           text.includes("python") ||
@@ -90,10 +105,23 @@ export const LearningTabView: React.FC<SharedTabProps> = ({
           text.includes("frontend")
         );
       }
-      if (selectedView === "Design & Data") {
+      if (selectedView === "Design & Creator") {
         return (
           text.includes("ui/ux") ||
           text.includes("design") ||
+          text.includes("graphic") ||
+          text.includes("brand") ||
+          text.includes("content") ||
+          text.includes("video") ||
+          text.includes("marketing")
+        );
+      }
+      if (selectedView === "Science & Strategy") {
+        return (
+          text.includes("physics") ||
+          text.includes("mechanics") ||
+          text.includes("product management") ||
+          text.includes("strategy") ||
           text.includes("data") ||
           text.includes("sql") ||
           text.includes("critical")

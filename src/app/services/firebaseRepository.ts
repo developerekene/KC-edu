@@ -671,3 +671,170 @@ export const saveCourseToFirestore = async (
     return false;
   }
 };
+
+// ============================================================================
+// BACKPACK LIVE SESSIONS (`backpack_sessions/{sessionId}` & `messages`)
+// ============================================================================
+
+export interface BackpackLiveSessionRecord {
+  id: string;
+  hostUid: string;
+  hostName: string;
+  hostInitials: string;
+  hostRole: string;
+  title: string;
+  topic: string;
+  isScreenSharing: boolean;
+  isVideoEnabled: boolean;
+  isAudioEnabled: boolean;
+  status: "live" | "ended";
+  startedAt: string;
+  endedAt?: string;
+}
+
+export interface BackpackChatMessageRecord {
+  id: string;
+  sessionId: string;
+  uid: string;
+  author: string;
+  initials: string;
+  text: string;
+  createdAt: string;
+}
+
+export const fetchActiveBackpackSessions = async (): Promise<
+  BackpackLiveSessionRecord[]
+> => {
+  const uid = auth?.currentUser?.uid;
+  if (!uid) {
+    return [];
+  }
+  const path = "backpack_sessions";
+  try {
+    const snap = await getDocs(
+      query(
+        collection(db, "backpack_sessions"),
+        where("status", "==", "live"),
+        limit(30)
+      )
+    );
+    return snap.docs
+      .map((d) => {
+        const data = d.data() as any;
+        return {
+          id: data.id || d.id,
+          hostUid: data.hostUid || "",
+          hostName: sanitizeText(data.hostName, 80) || "Host",
+          hostInitials: sanitizeText(data.hostInitials, 4) || "KC",
+          hostRole: sanitizeText(data.hostRole, 80) || "Member",
+          title: sanitizeText(data.title, 140) || "Live Backpack Talk",
+          topic: sanitizeText(data.topic, 60) || "Tech Talk",
+          isScreenSharing: Boolean(data.isScreenSharing),
+          isVideoEnabled: Boolean(data.isVideoEnabled),
+          isAudioEnabled: Boolean(data.isAudioEnabled),
+          status: data.status === "ended" ? "ended" : "live",
+          startedAt: data.startedAt || new Date().toISOString(),
+          endedAt: data.endedAt,
+        } as BackpackLiveSessionRecord;
+      })
+      .sort((a, b) => (b.startedAt || "").localeCompare(a.startedAt || ""));
+  } catch (error) {
+    if (isPermissionDeniedError(error)) {
+      console.warn(
+        `[Firestore LIST] Skipping '${path}' until Firestore rules allow read.`
+      );
+      return [];
+    }
+    logFirestoreError(FirestoreOperationType.LIST, path, error, uid);
+    return [];
+  }
+};
+
+export const upsertBackpackSession = async (
+  session: BackpackLiveSessionRecord
+): Promise<boolean> => {
+  const uid = auth?.currentUser?.uid;
+  if (!uid) return false;
+  const path = `backpack_sessions/${session.id}`;
+  try {
+    await setDoc(
+      doc(db, "backpack_sessions", session.id),
+      sanitizeForFirestore({
+        ...session,
+        hostUid: uid,
+      }),
+      { merge: true }
+    );
+    return true;
+  } catch (error) {
+    if (isPermissionDeniedError(error)) {
+      console.warn(
+        `[Firestore WRITE] Running Backpack Live locally until rules allow '${path}'.`
+      );
+      return false;
+    }
+    logFirestoreError(FirestoreOperationType.WRITE, path, error, uid);
+    return false;
+  }
+};
+
+export const fetchBackpackChatMessages = async (
+  sessionId: string
+): Promise<BackpackChatMessageRecord[]> => {
+  const uid = auth?.currentUser?.uid;
+  if (!uid || !sessionId) return [];
+  const path = `backpack_sessions/${sessionId}/messages`;
+  try {
+    const snap = await getDocs(
+      query(
+        collection(db, "backpack_sessions", sessionId, "messages"),
+        orderBy("createdAt", "asc"),
+        limit(60)
+      )
+    );
+    return snap.docs.map((d) => {
+      const data = d.data() as any;
+      return {
+        id: data.id || d.id,
+        sessionId,
+        uid: data.uid || "",
+        author: sanitizeText(data.author, 80) || "Member",
+        initials: sanitizeText(data.initials, 4) || "KC",
+        text: sanitizeText(data.text, 500),
+        createdAt: data.createdAt || new Date().toISOString(),
+      };
+    });
+  } catch (error) {
+    if (isPermissionDeniedError(error)) {
+      return [];
+    }
+    logFirestoreError(FirestoreOperationType.LIST, path, error, uid);
+    return [];
+  }
+};
+
+export const postBackpackChatMessage = async (
+  sessionId: string,
+  message: BackpackChatMessageRecord
+): Promise<boolean> => {
+  const uid = auth?.currentUser?.uid;
+  if (!uid || !sessionId) return false;
+  const path = `backpack_sessions/${sessionId}/messages/${message.id}`;
+  try {
+    await setDoc(
+      doc(db, "backpack_sessions", sessionId, "messages", message.id),
+      sanitizeForFirestore({
+        ...message,
+        uid,
+      })
+    );
+    return true;
+  } catch (error) {
+    if (isPermissionDeniedError(error)) {
+      return false;
+    }
+    logFirestoreError(FirestoreOperationType.CREATE, path, error, uid);
+    return false;
+  }
+};
+

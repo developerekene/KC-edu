@@ -141,7 +141,7 @@ const SignupScreen: React.FC<any> = ({ navigation }) => {
             </View>
           </View>
           <Text style={styles.heroSubtitle}>
-            Join as a Member to unlock 8 tech courses, structured 3-year career pathways, and your path to Verified Mentor status.
+            Join as a Member to unlock 14 structured courses, 3-year career pathways, and your path to Verified Mentor status.
           </Text>
         </View>
 

@@ -5,6 +5,12 @@ import uiUxDesignCourse from "./uiUxDesignCourse";
 import dataAnalyticsCourse from "./dataAnalyticsCourse";
 import cloudDevOpsCourse from "./cloudDevOpsCourse";
 import cybersecurityCourse from "./cybersecurityCourse";
+import aiPromptingCourse from "./aiPromptingCourse";
+import appliedPhysicsCourse from "./appliedPhysicsCourse";
+import contentCreationCourse from "./contentCreationCourse";
+import graphicDesignCourse from "./graphicDesignCourse";
+import productManagementCourse from "./productManagementCourse";
+import digitalMarketingCourse from "./digitalMarketingCourse";
 
 const newCourseArray = [
   {
@@ -762,10 +768,16 @@ const newCourseArray = [
       "Debug and improve existing HTML and CSS code"
     ]
   },
+  aiPromptingCourse,
   javascriptCourse,
+  uiUxDesignCourse,
+  appliedPhysicsCourse,
+  contentCreationCourse,
+  graphicDesignCourse,
+  productManagementCourse,
+  digitalMarketingCourse,
   criticalThinkingCourse,
   pythonBackendCourse,
-  uiUxDesignCourse,
   dataAnalyticsCourse,
   cloudDevOpsCourse,
   cybersecurityCourse,

@@ -91,8 +91,21 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
   }, [isAuthenticated]);
 
   const filterOptions = isAuthenticated
-    ? ["My Track", "All", "Engineering", "Design & Data", "Cloud & Security"]
-    : ["All", "Engineering", "Design & Data", "Cloud & Security"];
+    ? [
+        "My Track",
+        "All",
+        "AI & Engineering",
+        "Design & Creator",
+        "Science & Strategy",
+        "Cloud & Security",
+      ]
+    : [
+        "All",
+        "AI & Engineering",
+        "Design & Creator",
+        "Science & Strategy",
+        "Cloud & Security",
+      ];
 
   const completedModulesMap = user?.completedModules || {};
   const totalCompletedModules = Object.values(completedModulesMap).reduce(
@@ -113,9 +126,11 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
     }
     if (courseFilter === "All") return topCourses;
     return topCourses.filter((c) => {
-      const haystack = `${c.title} ${c.description} ${(c.pathwayTracks || []).join(" ")}`.toLowerCase();
-      if (courseFilter === "Engineering") {
+      const haystack = `${c.id || ""} ${c.title} ${c.description} ${(c.pathwayTracks || []).join(" ")}`.toLowerCase();
+      if (courseFilter === "AI & Engineering") {
         return (
+          haystack.includes("ai-prompt") ||
+          haystack.includes("prompt") ||
           haystack.includes("html") ||
           haystack.includes("javascript") ||
           haystack.includes("python") ||
@@ -123,10 +138,23 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
           haystack.includes("frontend")
         );
       }
-      if (courseFilter === "Design & Data") {
+      if (courseFilter === "Design & Creator") {
         return (
           haystack.includes("ui/ux") ||
           haystack.includes("design") ||
+          haystack.includes("graphic") ||
+          haystack.includes("brand") ||
+          haystack.includes("content") ||
+          haystack.includes("video") ||
+          haystack.includes("marketing")
+        );
+      }
+      if (courseFilter === "Science & Strategy") {
+        return (
+          haystack.includes("physics") ||
+          haystack.includes("mechanics") ||
+          haystack.includes("product management") ||
+          haystack.includes("strategy") ||
           haystack.includes("data") ||
           haystack.includes("sql") ||
           haystack.includes("critical")
@@ -273,7 +301,7 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
             ? isMentor
               ? "Publish courses, coach members in 1-on-1 sessions, and scale your impact."
               : `${pathwaySummary.profile.currentRoleTitle} → ${pathwaySummary.profile.targetRoleTitle} (${pathwaySummary.profile.targetYears}-year plan)`
-            : "Choose your tech career field for a structured 3-year roadmap, 8 hands-on courses, and verifiable proof of work."}
+            : `Choose your career field for a structured 3-year roadmap, ${topCourses.length} hands-on courses, and verifiable proof of work.`}
         </Text>
 
         {/* INLINE METRICS ROW */}
@@ -283,7 +311,7 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
               {isAuthenticated ? `${pathwaySummary.readinessPct}%` : `${topCourses.length}`}
             </Text>
             <Text style={styles.heroMetricLabel}>
-              {isAuthenticated ? "Pathway Ready" : "Tech Courses"}
+              {isAuthenticated ? "Pathway Ready" : "Courses"}
             </Text>
           </View>
 
@@ -427,6 +455,58 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
         )}
       </View>
 
+      {/* 2B. GO LIVE ON BACKPACK FEATURE SECTION */}
+      <View style={styles.backpackCard}>
+        <View style={styles.backpackTopRow}>
+          <View style={styles.backpackLivePill}>
+            <View style={styles.backpackLiveDot} />
+            <Text style={styles.backpackLivePillText}>BACKPACK LIVE</Text>
+          </View>
+          <View style={styles.backpackIconCircle}>
+            <Ionicons name="radio-outline" size={20} color="#FFFFFF" />
+          </View>
+        </View>
+
+        <Text style={styles.backpackTitle}>Go Live on Backpack</Text>
+        <Text style={styles.backpackBody}>
+          You can now go live on Backpack. Share screen, communicate, talks,
+          share video and more.
+        </Text>
+
+        <View style={styles.backpackFeatureGrid}>
+          <View style={styles.backpackFeatureItem}>
+            <Ionicons name="desktop-outline" size={16} color="#93C5FD" />
+            <Text style={styles.backpackFeatureLabel}>Share Screen</Text>
+          </View>
+          <View style={styles.backpackFeatureItem}>
+            <Ionicons name="chatbubbles-outline" size={16} color="#93C5FD" />
+            <Text style={styles.backpackFeatureLabel}>Communicate</Text>
+          </View>
+          <View style={styles.backpackFeatureItem}>
+            <Ionicons name="mic-outline" size={16} color="#93C5FD" />
+            <Text style={styles.backpackFeatureLabel}>Live Talks</Text>
+          </View>
+          <View style={styles.backpackFeatureItem}>
+            <Ionicons name="videocam-outline" size={16} color="#93C5FD" />
+            <Text style={styles.backpackFeatureLabel}>Share Video</Text>
+          </View>
+        </View>
+
+        <View style={styles.backpackActionsRow}>
+          <TouchableOpacity
+            activeOpacity={0.88}
+            style={styles.backpackPrimaryBtn}
+            onPress={() =>
+              navigateProtected("BackpackLiveScreen", "Go Live on Backpack")
+            }
+          >
+            <Ionicons name="radio-outline" size={16} color="#FFFFFF" />
+            <Text style={styles.backpackPrimaryBtnText}>Go Live Now</Text>
+            <Ionicons name="arrow-forward" size={15} color="#FFFFFF" />
+          </TouchableOpacity>
+        </View>
+      </View>
+
       {/* 3. QUICK ACCESS STUDIO GRID (2x2) */}
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>Explore Knowledge City</Text>
@@ -531,12 +611,12 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
         </View>
       </View>
 
-      {/* 5. TECH FIELD COURSES WITH PERSONALIZED MY TRACK FILTER */}
+      {/* 5. COURSES WITH PERSONALIZED MY TRACK FILTER */}
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>
           {courseFilter === "My Track"
             ? `${plan.track.shortName} Courses`
-            : "Tech Field Courses"}
+            : "Courses & Tracks"}
         </Text>
         <TouchableOpacity
           onPress={() =>
@@ -1000,6 +1080,102 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "800",
     color: "#2563EB",
+  },
+  backpackCard: {
+    backgroundColor: "#0F172A",
+    borderRadius: 22,
+    padding: 18,
+    marginBottom: 22,
+    borderWidth: 1,
+    borderColor: "#1E3A8A",
+  },
+  backpackTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 10,
+  },
+  backpackLivePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "#DC2626",
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+  },
+  backpackLiveDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: "#FFFFFF",
+  },
+  backpackLivePillText: {
+    color: "#FFFFFF",
+    fontSize: 10.5,
+    fontWeight: "900",
+    letterSpacing: 0.6,
+  },
+  backpackIconCircle: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: "#2563EB",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  backpackTitle: {
+    fontSize: 20,
+    fontWeight: "900",
+    color: "#FFFFFF",
+  },
+  backpackBody: {
+    fontSize: 13.5,
+    color: "#CBD5E1",
+    lineHeight: 20,
+    marginTop: 5,
+  },
+  backpackFeatureGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    rowGap: 8,
+    marginTop: 14,
+  },
+  backpackFeatureItem: {
+    width: "48.5%",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: "rgba(255,255,255,0.07)",
+    borderWidth: 1,
+    borderColor: "rgba(148,163,184,0.2)",
+    borderRadius: 12,
+    paddingVertical: 9,
+    paddingHorizontal: 11,
+  },
+  backpackFeatureLabel: {
+    color: "#E2E8F0",
+    fontSize: 12.5,
+    fontWeight: "700",
+  },
+  backpackActionsRow: {
+    marginTop: 15,
+  },
+  backpackPrimaryBtn: {
+    backgroundColor: "#2563EB",
+    borderRadius: 13,
+    paddingVertical: 13,
+    paddingHorizontal: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  backpackPrimaryBtnText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "800",
   },
   studioGrid: {
     flexDirection: "row",

@@ -28,8 +28,21 @@ const CoursesCentralPage: React.FC<any> = ({ navigation }) => {
   );
 
   const categories = user?.isLoggedIn
-    ? ["My Track", "All", "Engineering", "Design & Data", "Cloud & Security"]
-    : ["All", "Engineering", "Design & Data", "Cloud & Security"];
+    ? [
+        "My Track",
+        "All",
+        "AI & Engineering",
+        "Design & Creator",
+        "Science & Strategy",
+        "Cloud & Security",
+      ]
+    : [
+        "All",
+        "AI & Engineering",
+        "Design & Creator",
+        "Science & Strategy",
+        "Cloud & Security",
+      ];
 
   const [selectedCategory, setSelectedCategory] = useState(
     user?.isLoggedIn ? "My Track" : "All"
@@ -66,9 +79,11 @@ const CoursesCentralPage: React.FC<any> = ({ navigation }) => {
     }
     if (selectedCategory === "All") return courses;
     return courses.filter((c: any) => {
-      const text = `${c.title} ${c.description} ${(c.pathwayTracks || []).join(" ")}`.toLowerCase();
-      if (selectedCategory === "Engineering") {
+      const text = `${c.id || ""} ${c.title} ${c.description} ${(c.pathwayTracks || []).join(" ")}`.toLowerCase();
+      if (selectedCategory === "AI & Engineering") {
         return (
+          text.includes("ai-prompt") ||
+          text.includes("prompt") ||
           text.includes("html") ||
           text.includes("javascript") ||
           text.includes("python") ||
@@ -76,10 +91,23 @@ const CoursesCentralPage: React.FC<any> = ({ navigation }) => {
           text.includes("frontend")
         );
       }
-      if (selectedCategory === "Design & Data") {
+      if (selectedCategory === "Design & Creator") {
         return (
           text.includes("ui/ux") ||
           text.includes("design") ||
+          text.includes("graphic") ||
+          text.includes("brand") ||
+          text.includes("content") ||
+          text.includes("video") ||
+          text.includes("marketing")
+        );
+      }
+      if (selectedCategory === "Science & Strategy") {
+        return (
+          text.includes("physics") ||
+          text.includes("mechanics") ||
+          text.includes("product management") ||
+          text.includes("strategy") ||
           text.includes("data") ||
           text.includes("sql") ||
           text.includes("critical")
