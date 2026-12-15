@@ -7,8 +7,13 @@ import {
   ScrollView,
   StyleSheet,
   Linking,
+  Image,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import {
+  backpackLogo,
+  backpackScreen,
+} from "../../utils/Constants/backpackAssets";
 import {
   PublicMentorDirectoryRecord,
   UserType,
@@ -458,38 +463,61 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
 
       {/* 2B. GO LIVE ON BACKPACK FEATURE SECTION */}
       <View style={styles.backpackCard}>
+        {/* Subtle ambient accent glow behind slanted phone */}
+        <View style={styles.backpackGlowOrb} pointerEvents="none" />
+
         <View style={styles.backpackTopRow}>
+          <Image
+            source={backpackLogo}
+            style={styles.backpackLogoImage}
+            resizeMode="contain"
+          />
           <View style={styles.backpackLivePill}>
             <View style={styles.backpackLiveDot} />
-            <Text style={styles.backpackLivePillText}>BACKPACK LIVE</Text>
-          </View>
-          <View style={styles.backpackIconCircle}>
-            <Ionicons name="radio-outline" size={20} color="#FFFFFF" />
+            <Text style={styles.backpackLivePillText}>LIVE</Text>
           </View>
         </View>
 
-        <Text style={styles.backpackTitle}>Go Live on Backpack</Text>
-        <Text style={styles.backpackBody}>
-          You can now go live on Backpack. Share screen, communicate, talks,
-          share video and more.
-        </Text>
+        <View style={styles.backpackShowcaseRow}>
+          <View style={styles.backpackLeftCol}>
+            <Text style={styles.backpackTitle}>Go Live on Backpack</Text>
+            <Text style={styles.backpackBody}>
+              You can now go live on Backpack. Share screen, communicate, talks,
+              share video and more.
+            </Text>
 
-        <View style={styles.backpackFeatureGrid}>
-          <View style={styles.backpackFeatureItem}>
-            <Ionicons name="desktop-outline" size={16} color="#93C5FD" />
-            <Text style={styles.backpackFeatureLabel}>Share Screen</Text>
+            <View style={styles.backpackFeatureList}>
+              <View style={styles.backpackFeatureItem}>
+                <Ionicons name="desktop-outline" size={14} color="#38BDF8" />
+                <Text style={styles.backpackFeatureLabel}>Share Screen</Text>
+              </View>
+              <View style={styles.backpackFeatureItem}>
+                <Ionicons name="chatbubbles-outline" size={14} color="#38BDF8" />
+                <Text style={styles.backpackFeatureLabel}>Communicate</Text>
+              </View>
+              <View style={styles.backpackFeatureItem}>
+                <Ionicons name="mic-outline" size={14} color="#38BDF8" />
+                <Text style={styles.backpackFeatureLabel}>Live Talks</Text>
+              </View>
+              <View style={styles.backpackFeatureItem}>
+                <Ionicons name="videocam-outline" size={14} color="#38BDF8" />
+                <Text style={styles.backpackFeatureLabel}>Share Video</Text>
+              </View>
+            </View>
           </View>
-          <View style={styles.backpackFeatureItem}>
-            <Ionicons name="chatbubbles-outline" size={16} color="#93C5FD" />
-            <Text style={styles.backpackFeatureLabel}>Communicate</Text>
-          </View>
-          <View style={styles.backpackFeatureItem}>
-            <Ionicons name="mic-outline" size={16} color="#93C5FD" />
-            <Text style={styles.backpackFeatureLabel}>Live Talks</Text>
-          </View>
-          <View style={styles.backpackFeatureItem}>
-            <Ionicons name="videocam-outline" size={16} color="#93C5FD" />
-            <Text style={styles.backpackFeatureLabel}>Share Video</Text>
+
+          {/* Partly slanted phone mockup showing Backpack app screenshot */}
+          <View style={styles.backpackPhoneCol}>
+            <View style={styles.backpackPhoneFrame}>
+              <View style={styles.backpackPhoneNotch} />
+              <View style={styles.backpackPhoneScreenWrap}>
+                <Image
+                  source={backpackScreen}
+                  style={styles.backpackPhoneImage}
+                  resizeMode="cover"
+                />
+              </View>
+            </View>
           </View>
         </View>
 
@@ -1085,12 +1113,23 @@ const styles = StyleSheet.create({
     color: "#2563EB",
   },
   backpackCard: {
-    backgroundColor: "#0F172A",
-    borderRadius: 22,
+    backgroundColor: "#081C2E",
+    borderRadius: 24,
     padding: 18,
     marginBottom: 22,
     borderWidth: 1,
-    borderColor: "#1E3A8A",
+    borderColor: "rgba(56, 189, 248, 0.24)",
+    overflow: "hidden",
+    position: "relative",
+  },
+  backpackGlowOrb: {
+    position: "absolute",
+    right: -24,
+    top: 48,
+    width: 170,
+    height: 170,
+    borderRadius: 85,
+    backgroundColor: "rgba(14, 165, 233, 0.16)",
   },
   backpackTopRow: {
     flexDirection: "row",
@@ -1098,75 +1137,118 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 10,
   },
+  backpackLogoImage: {
+    width: 174,
+    height: 54,
+    marginLeft: -8,
+  },
   backpackLivePill: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 5,
     backgroundColor: "#DC2626",
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 8,
   },
   backpackLiveDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
     backgroundColor: "#FFFFFF",
   },
   backpackLivePillText: {
     color: "#FFFFFF",
     fontSize: 10.5,
     fontWeight: "900",
-    letterSpacing: 0.6,
+    letterSpacing: 0.7,
   },
-  backpackIconCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: "#2563EB",
+  backpackShowcaseRow: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
+    gap: 10,
+  },
+  backpackLeftCol: {
+    flex: 1,
+    paddingRight: 2,
   },
   backpackTitle: {
-    fontSize: 20,
+    fontSize: 19,
     fontWeight: "900",
     color: "#FFFFFF",
+    lineHeight: 24,
   },
   backpackBody: {
-    fontSize: 13.5,
+    fontSize: 12.5,
     color: "#CBD5E1",
-    lineHeight: 20,
-    marginTop: 5,
+    lineHeight: 18.5,
+    marginTop: 6,
   },
-  backpackFeatureGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    rowGap: 8,
-    marginTop: 14,
+  backpackFeatureList: {
+    gap: 7,
+    marginTop: 12,
   },
   backpackFeatureItem: {
-    width: "48.5%",
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    backgroundColor: "rgba(255,255,255,0.07)",
+    gap: 7,
+    backgroundColor: "rgba(255, 255, 255, 0.06)",
     borderWidth: 1,
-    borderColor: "rgba(148,163,184,0.2)",
-    borderRadius: 12,
-    paddingVertical: 9,
-    paddingHorizontal: 11,
+    borderColor: "rgba(148, 163, 184, 0.18)",
+    borderRadius: 10,
+    paddingVertical: 7,
+    paddingHorizontal: 9,
   },
   backpackFeatureLabel: {
     color: "#E2E8F0",
-    fontSize: 12.5,
+    fontSize: 12,
     fontWeight: "700",
   },
+  backpackPhoneCol: {
+    width: 126,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 6,
+  },
+  backpackPhoneFrame: {
+    width: 114,
+    height: 218,
+    borderRadius: 20,
+    backgroundColor: "#020617",
+    borderWidth: 2.5,
+    borderColor: "#475569",
+    padding: 4,
+    transform: [{ rotate: "7deg" }],
+    shadowColor: "#000000",
+    shadowOpacity: 0.45,
+    shadowOffset: { width: -4, height: 10 },
+    shadowRadius: 14,
+    elevation: 10,
+  },
+  backpackPhoneNotch: {
+    width: 34,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: "#334155",
+    alignSelf: "center",
+    marginTop: 2,
+    marginBottom: 4,
+  },
+  backpackPhoneScreenWrap: {
+    flex: 1,
+    borderRadius: 14,
+    overflow: "hidden",
+    backgroundColor: "#081C2E",
+  },
+  backpackPhoneImage: {
+    width: "100%",
+    height: "100%",
+  },
   backpackActionsRow: {
-    marginTop: 15,
+    marginTop: 16,
   },
   backpackPrimaryBtn: {
-    backgroundColor: "#2563EB",
+    backgroundColor: "#0284C7",
     borderRadius: 13,
     paddingVertical: 13,
     paddingHorizontal: 16,
