@@ -30,6 +30,26 @@ export const Dimensions = {
   },
 };
 
+export const Linking = {
+  ...((RNWeb as any).Linking || {}),
+  async canOpenURL(url: string): Promise<boolean> {
+    return typeof url === "string" && /^https?:\/\//i.test(url.trim());
+  },
+  async openURL(url: string): Promise<void> {
+    const trimmed = typeof url === "string" ? url.trim() : "";
+    if (!/^https?:\/\//i.test(trimmed)) return;
+    if (typeof document !== "undefined") {
+      const anchor = document.createElement("a");
+      anchor.href = trimmed;
+      anchor.target = "_blank";
+      anchor.rel = "noopener noreferrer";
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+    }
+  },
+};
+
 export const Alert = {
   alert(title: string, message?: string) {
     Toast.show({

@@ -15,8 +15,9 @@ export type PushPermissionState =
 
 export function getPushPermissionStatus(): PushPermissionState {
   try {
-    if (typeof window !== "undefined" && "Notification" in window) {
-      const perm = window.Notification.permission;
+    const WebNotification = (globalThis as any)?.Notification;
+    if (WebNotification && typeof WebNotification.permission === "string") {
+      const perm = WebNotification.permission;
       if (perm === "granted" || perm === "denied" || perm === "default") {
         return perm;
       }
@@ -29,8 +30,9 @@ export function getPushPermissionStatus(): PushPermissionState {
 
 export async function requestPushNotificationPermission(): Promise<PushPermissionState> {
   try {
-    if (typeof window !== "undefined" && "Notification" in window) {
-      const result = await window.Notification.requestPermission();
+    const WebNotification = (globalThis as any)?.Notification;
+    if (WebNotification && typeof WebNotification.requestPermission === "function") {
+      const result = await WebNotification.requestPermission();
       const normalized: PushPermissionState =
         result === "granted" || result === "denied" ? result : "default";
       store.dispatch(
@@ -110,12 +112,9 @@ export function triggerAppAndPushNotification(input: {
 
   if (pushAllowed) {
     try {
-      if (
-        typeof window !== "undefined" &&
-        "Notification" in window &&
-        window.Notification.permission === "granted"
-      ) {
-        new window.Notification(input.title, {
+      const WebNotification = (globalThis as any)?.Notification;
+      if (WebNotification && WebNotification.permission === "granted") {
+        new WebNotification(input.title, {
           body: input.message,
           tag: item.id,
         });

@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   Animated,
   Image,
+  Linking,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import {
@@ -429,7 +430,9 @@ const HomeScreen: React.FC<any> = ({ navigation }) => {
           <TouchableOpacity
             onPress={() => {
               closeMenu();
-              navigateProtected("BackpackLiveScreen", "Go Live on Backpack");
+              Linking.openURL("https://backpack-edu.com/events").catch(
+                () => {}
+              );
             }}
             style={styles.menuItem}
           >

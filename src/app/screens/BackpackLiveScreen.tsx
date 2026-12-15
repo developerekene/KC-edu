@@ -68,8 +68,8 @@ const BackpackLiveScreen: React.FC<any> = ({ navigation }) => {
   const [chatInput, setChatInput] = useState("");
 
   const videoElRef = useRef<any>(null);
-  const cameraStreamRef = useRef<MediaStream | null>(null);
-  const screenStreamRef = useRef<MediaStream | null>(null);
+  const cameraStreamRef = useRef<any>(null);
+  const screenStreamRef = useRef<any>(null);
 
   const userName =
     `${user?.firstName || ""} ${user?.lastName || ""}`.trim() ||
@@ -117,7 +117,7 @@ const BackpackLiveScreen: React.FC<any> = ({ navigation }) => {
   }, [activeSession?.id, activeSession?.status]);
 
   // Attach active media stream to HTML5 <video> on web whenever active stream changes
-  const attachPreviewStream = (stream: MediaStream | null) => {
+  const attachPreviewStream = (stream: any) => {
     if (Platform.OS !== "web" || !videoElRef.current) return;
     try {
       videoElRef.current.srcObject = stream;
@@ -142,11 +142,11 @@ const BackpackLiveScreen: React.FC<any> = ({ navigation }) => {
 
   const stopAllMediaStreams = () => {
     if (cameraStreamRef.current) {
-      cameraStreamRef.current.getTracks().forEach((t) => t.stop());
+      cameraStreamRef.current.getTracks().forEach((t: any) => t.stop());
       cameraStreamRef.current = null;
     }
     if (screenStreamRef.current) {
-      screenStreamRef.current.getTracks().forEach((t) => t.stop());
+      screenStreamRef.current.getTracks().forEach((t: any) => t.stop());
       screenStreamRef.current = null;
     }
     attachPreviewStream(null);
@@ -294,7 +294,7 @@ const BackpackLiveScreen: React.FC<any> = ({ navigation }) => {
       const audioTracks = cameraStreamRef.current.getAudioTracks();
       if (audioTracks.length > 0) {
         const next = !isMicOn;
-        audioTracks.forEach((t) => {
+        audioTracks.forEach((t: any) => {
           t.enabled = next;
         });
         setIsMicOn(next);
@@ -321,7 +321,7 @@ const BackpackLiveScreen: React.FC<any> = ({ navigation }) => {
       const videoTracks = cameraStreamRef.current.getVideoTracks();
       if (videoTracks.length > 0) {
         const next = !isCameraOn;
-        videoTracks.forEach((t) => {
+        videoTracks.forEach((t: any) => {
           t.enabled = next;
         });
         setIsCameraOn(next);
@@ -346,7 +346,7 @@ const BackpackLiveScreen: React.FC<any> = ({ navigation }) => {
     if (!isHosting) return;
     if (isScreenSharing) {
       if (screenStreamRef.current) {
-        screenStreamRef.current.getTracks().forEach((t) => t.stop());
+        screenStreamRef.current.getTracks().forEach((t: any) => t.stop());
         screenStreamRef.current = null;
       }
       setIsScreenSharing(false);

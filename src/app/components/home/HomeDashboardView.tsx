@@ -6,6 +6,7 @@ import {
   FlatList,
   ScrollView,
   StyleSheet,
+  Linking,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import {
@@ -496,13 +497,15 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
           <TouchableOpacity
             activeOpacity={0.88}
             style={styles.backpackPrimaryBtn}
-            onPress={() =>
-              navigateProtected("BackpackLiveScreen", "Go Live on Backpack")
-            }
+            onPress={() => {
+              Linking.openURL("https://backpack-edu.com/events").catch(
+                () => {}
+              );
+            }}
           >
             <Ionicons name="radio-outline" size={16} color="#FFFFFF" />
-            <Text style={styles.backpackPrimaryBtnText}>Go Live Now</Text>
-            <Ionicons name="arrow-forward" size={15} color="#FFFFFF" />
+            <Text style={styles.backpackPrimaryBtnText}>Go Live on Backpack</Text>
+            <Ionicons name="open-outline" size={15} color="#FFFFFF" />
           </TouchableOpacity>
         </View>
       </View>
